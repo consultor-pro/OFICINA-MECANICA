@@ -1,0 +1,1038 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#d9480f">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>Sistema Oficina</title>
+<style>
+:root{--p:#1971c2;--pt:#fff;--bg:#f4f5f7;--card:#fff;--tx:#1d2330;--mut:#6b7280;--bd:#e3e6ea;--ok:#2f9e44;--err:#e03131;--warn:#f08c00;--r:12px}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;background:var(--bg);color:var(--tx);font-size:15px;line-height:1.4;padding-bottom:76px}
+button,input,select,textarea{font:inherit;color:inherit}
+header.top{position:sticky;top:0;z-index:20;background:var(--p);color:var(--pt);display:flex;align-items:center;gap:10px;padding:10px 12px;box-shadow:0 2px 6px rgba(0,0,0,.12)}
+header.top .logo{width:34px;height:34px;border-radius:8px;object-fit:cover;background:rgba(255,255,255,.2)}
+header.top .tt{flex:1;min-width:0}
+header.top .tt b{display:block;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+header.top .tt small{opacity:.85;font-size:12px}
+.ibtn{background:rgba(255,255,255,.18);border:0;color:inherit;border-radius:10px;padding:8px 10px;cursor:pointer;font-size:16px}
+main{max-width:980px;margin:0 auto;padding:12px}
+nav.bottom{position:fixed;bottom:0;left:0;right:0;z-index:20;background:#fff;border-top:1px solid var(--bd);display:flex;justify-content:space-around;padding:4px 2px calc(4px + env(safe-area-inset-bottom))}
+nav.bottom button{flex:1;background:none;border:0;padding:6px 2px;font-size:11px;color:var(--mut);display:flex;flex-direction:column;align-items:center;gap:2px;cursor:pointer}
+nav.bottom button span{font-size:20px;line-height:1}
+nav.bottom button.on{color:var(--p);font-weight:600}
+.drawer-bg{position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:40;display:none}
+.drawer{position:fixed;top:0;bottom:0;left:0;width:280px;max-width:85%;background:#fff;z-index:41;transform:translateX(-100%);transition:transform .2s;overflow:auto;padding:10px 0}
+.drawer.open{transform:none}.drawer-bg.open{display:block}
+.drawer .dh{padding:12px 16px 14px;border-bottom:1px solid var(--bd);margin-bottom:6px}
+.drawer button{display:flex;width:100%;gap:12px;align-items:center;padding:12px 18px;background:none;border:0;text-align:left;cursor:pointer;font-size:15px}
+.drawer button:hover,.drawer button.on{background:#f1f3f5}
+.drawer button .lk{margin-left:auto;font-size:12px;opacity:.6}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:var(--r);padding:14px;margin-bottom:12px}
+.card h3{margin:0 0 10px;font-size:16px}
+.grid{display:grid;gap:10px}
+.g2{grid-template-columns:repeat(2,1fr)}.g3{grid-template-columns:repeat(3,1fr)}.g4{grid-template-columns:repeat(4,1fr)}
+@media(max-width:640px){.g3,.g4{grid-template-columns:repeat(2,1fr)}}
+.stat{background:var(--card);border:1px solid var(--bd);border-radius:var(--r);padding:12px}
+.stat small{color:var(--mut);display:block;font-size:12px}
+.stat b{font-size:19px}
+.pos{color:var(--ok)}.neg{color:var(--err)}.mut{color:var(--mut)}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.row.sp{justify-content:space-between}
+.grow{flex:1;min-width:0}
+.btn{border:1px solid var(--bd);background:#fff;border-radius:10px;padding:9px 14px;cursor:pointer;font-weight:500;display:inline-flex;align-items:center;gap:6px;text-decoration:none;color:var(--tx)}
+.btn.p{background:var(--p);color:var(--pt);border-color:var(--p)}
+.btn.ok{background:var(--ok);color:#fff;border-color:var(--ok)}
+.btn.wa{background:#25d366;color:#fff;border-color:#25d366}
+.btn.err{color:var(--err);border-color:#f3c4c4}
+.btn.sm{padding:6px 10px;font-size:13px}
+.btn.blk{width:100%;justify-content:center}
+.btn:disabled{opacity:.5}
+.fab{position:fixed;right:16px;bottom:84px;z-index:15;background:var(--p);color:var(--pt);border:0;border-radius:999px;padding:14px 20px;font-size:15px;font-weight:600;box-shadow:0 4px 14px rgba(0,0,0,.25);cursor:pointer}
+label.f{display:block;margin-bottom:10px}
+label.f>span{display:block;font-size:12px;color:var(--mut);margin-bottom:4px;font-weight:500}
+input.i,select.i,textarea.i{width:100%;padding:10px 11px;border:1px solid var(--bd);border-radius:10px;background:#fff}
+textarea.i{min-height:70px;resize:vertical}
+input.i:focus,select.i:focus,textarea.i:focus{outline:2px solid var(--p);outline-offset:-1px}
+.search{margin-bottom:10px}
+.list .it{background:var(--card);border:1px solid var(--bd);border-radius:var(--r);padding:12px;margin-bottom:8px;cursor:pointer;display:flex;gap:10px;align-items:center}
+.list .it:hover{border-color:var(--p)}
+.list .it .m{flex:1;min-width:0}
+.list .it .m b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.list .it .m small{color:var(--mut)}
+.list .it .m small b{display:inline}
+.av{width:40px;height:40px;border-radius:50%;background:var(--p);color:var(--pt);display:flex;align-items:center;justify-content:center;font-weight:700;flex:none;opacity:.9}
+.chip{display:inline-block;padding:3px 9px;border-radius:999px;font-size:12px;font-weight:600;background:#eef1f4;color:#495057;white-space:nowrap}
+.chip.az{background:#e7f1ff;color:#1864ab}.chip.vd{background:#e6f6ea;color:#2b8a3e}.chip.am{background:#fff4e0;color:#c26a00}.chip.vm{background:#ffe9e9;color:#c92a2a}.chip.rx{background:#f1ebff;color:#6741d9}.chip.cz{background:#eef1f4;color:#495057}
+.tabs{display:flex;gap:6px;overflow-x:auto;padding-bottom:6px;margin-bottom:8px}
+.tabs button{border:1px solid var(--bd);background:#fff;border-radius:999px;padding:6px 12px;white-space:nowrap;cursor:pointer;font-size:13px}
+.tabs button.on{background:var(--p);color:var(--pt);border-color:var(--p)}
+.empty{text-align:center;color:var(--mut);padding:30px 10px}
+.banner{border-radius:var(--r);padding:12px 14px;margin-bottom:12px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.banner.am{background:#fff4e0;border:1px solid #ffd8a8}
+.banner.az{background:#e7f1ff;border:1px solid #a5d8ff}
+.mbg{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:50;display:flex;align-items:flex-end;justify-content:center}
+@media(min-width:700px){.mbg{align-items:center}}
+.mdl{background:#fff;width:100%;max-width:640px;max-height:92vh;overflow:auto;border-radius:16px 16px 0 0;padding:16px}
+@media(min-width:700px){.mdl{border-radius:16px}}
+.mdl .mh{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;position:sticky;top:-16px;background:#fff;padding:4px 0;z-index:2}
+.mdl .mh h2{margin:0;font-size:18px}
+.mdl .mf{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;margin-top:14px;position:sticky;bottom:-16px;background:#fff;padding:10px 0 4px}
+.x{background:none;border:0;font-size:22px;cursor:pointer;color:var(--mut)}
+#toast{position:fixed;left:50%;top:64px;transform:translateX(-50%);z-index:60;display:flex;flex-direction:column;gap:6px;align-items:center;pointer-events:none}
+#toast div{background:#212529;color:#fff;padding:10px 16px;border-radius:10px;font-size:14px;box-shadow:0 4px 12px rgba(0,0,0,.2)}
+#toast div.erro{background:var(--err)}#toast div.ok{background:var(--ok)}
+table.t{width:100%;border-collapse:collapse;font-size:14px}
+table.t th,table.t td{padding:8px 6px;border-bottom:1px solid var(--bd);text-align:left;vertical-align:middle}
+table.t th{font-size:12px;color:var(--mut);font-weight:600}
+table.t td.n,table.t th.n{text-align:right;white-space:nowrap}
+.itens .ln{display:grid;grid-template-columns:1fr 64px 96px 34px;gap:6px;margin-bottom:6px;align-items:center}
+.itens .ln.tp{grid-template-columns:96px 1fr 60px 92px 34px}
+@media(max-width:520px){.itens .ln.tp{grid-template-columns:1fr 60px 92px 34px}.itens .ln.tp select{grid-column:1/-1}}
+.itens .ln input,.itens .ln select{padding:8px;border:1px solid var(--bd);border-radius:8px;width:100%;min-width:0}
+.tot{font-size:18px;font-weight:700;text-align:right;margin-top:6px}
+.bar{height:8px;background:#eef1f4;border-radius:99px;overflow:hidden;margin-top:4px}
+.bar i{display:block;height:100%;background:var(--p)}
+.checks{display:grid;grid-template-columns:repeat(2,1fr);gap:6px}
+.checks label{display:flex;gap:6px;align-items:center;font-size:14px;border:1px solid var(--bd);border-radius:8px;padding:7px 8px;cursor:pointer}
+.pin{font-size:26px;letter-spacing:10px;text-align:center}
+.sep{height:1px;background:var(--bd);margin:12px 0}
+.hint{font-size:12px;color:var(--mut)}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;font-size:14px}
+.kv dt{color:var(--mut)}.kv dd{margin:0}
+.slot{display:flex;gap:10px;align-items:stretch;margin-bottom:8px}
+.slot .hr{width:54px;flex:none;font-weight:700;padding-top:12px;color:var(--mut)}
+.slot .it{flex:1;margin:0}
+
+</style>
+</head>
+<body>
+<script>
+/* ===== Sistema para OFICINA MECÂNICA ===== */
+const ST_OF = ['Orçamento', 'Aprovado', 'Em execução', 'Pronto', 'Entregue', 'Cancelado'];
+const COR_OF = { 'Orçamento': 'am', 'Aprovado': 'az', 'Em execução': 'rx', 'Pronto': 'vd', 'Entregue': 'cz', 'Cancelado': 'vm' };
+const TIPOS_OF = ['Serviço', 'Peça'];
+var APP = {
+  id: 'oficina', titulo: 'Sistema Oficina', nomePadrao: 'Minha Oficina', corPadrao: '#d9480f',
+  colecoes: ['veiculos', 'ordens'],
+  nomesColecoes: { veiculos: 'Veículos', ordens: 'Orçamentos/OS' },
+  navPrincipal: ['inicio', 'ordens', 'veiculos', 'clientes'],
+  ordemMenu: ['ordens', 'veiculos', 'revisoes'],
+  categoriasEntrada: ['Serviços', 'Peças', 'Outros'],
+  categoriasSaida: ['Compra de peças', 'Fornecedores', 'Aluguel', 'Energia/Água', 'Ferramentas', 'Salários', 'Impostos', 'Outros'],
+  configPadrao: {
+    garantiaPadrao: '90 dias para serviços e conforme fabricante para peças',
+    msgRevisao: 'Olá, {primeiroNome}! Aqui é da {negocio}. 🔧 Está chegando a hora da revisão do seu {veiculo} ({placa}). Vamos agendar um horário?'
+  },
+  camposConfig: [{ label: 'Garantia padrão (aparece no orçamento)', name: 'garantiaPadrao' }, { label: 'Mensagem de lembrete de revisão ({primeiroNome}, {veiculo}, {placa})', name: 'msgRevisao', type: 'textarea' }],
+  clienteResumo: c => { const n = S.veiculos.filter(v => v.clienteId === c.id).length; return n ? `· 🚗 ${n}` : ''; },
+  clienteExtras: c => {
+    const vs = S.veiculos.filter(v => v.clienteId === c.id);
+    const os = S.ordens.filter(o => o.clienteId === c.id).sort((a, b) => b.numero - a.numero);
+    return `<div class="sep"></div><h3>🚗 Veículos</h3><div class="list">${vs.map(v => `<div class="it" data-vei="${v.id}"><div class="m"><b>${h(v.placa)} · ${h(v.modelo)}</b><small>${h([v.marca, v.ano, v.cor].filter(Boolean).join(' · '))}</small></div></div>`).join('') || '<p class="mut">Nenhum veículo.</p>'}</div>
+      <h3>🧾 Ordens (${os.length}) · gasto total ${money(os.filter(o => o.pago).reduce((s, o) => s + totalOS(o), 0))}</h3><div class="list">${os.slice(0, 10).map(o => itemOS(o)).join('') || '<p class="mut">Nenhuma ordem.</p>'}</div>`;
+  },
+  clienteExtrasMount: (el, c, fechar) => {
+    $$('[data-vei]', el).forEach(b => b.onclick = () => { fechar(); detalheVeiculo(b.dataset.vei); });
+    $$('[data-os]', el).forEach(b => b.onclick = () => { fechar(); detalheOS(b.dataset.os); });
+  },
+  inicio: el => {
+    const cont = st => S.ordens.filter(o => o.status === st).length;
+    const rev = revisoesPendentes();
+    el.innerHTML = `<div class="grid g4" style="margin-bottom:12px">
+      <div class="stat" data-go="Orçamento"><small>Orçamentos aguardando</small><b>${cont('Orçamento')}</b></div>
+      <div class="stat" data-go="Em execução"><small>Em execução</small><b>${cont('Em execução') + cont('Aprovado')}</b></div>
+      <div class="stat" data-go="Pronto"><small>Prontos p/ retirar</small><b class="pos">${cont('Pronto')}</b></div>
+      <div class="stat" data-go="rev"><small>Revisões a avisar</small><b class="${rev.length ? 'neg' : ''}">${rev.length}</b></div></div>
+      <div class="row" style="margin-bottom:12px"><button class="btn p blk" id="nOS">➕ Novo orçamento / OS</button></div>`;
+    $('#nOS').onclick = () => formOS();
+    $$('[data-go]', el).forEach(s => { s.style.cursor = 'pointer'; s.onclick = () => s.dataset.go === 'rev' ? ir('revisoes') : ir('ordens', { st: s.dataset.go }); });
+  },
+  relatorio: (el, ini, fim) => {
+    const criadas = S.ordens.filter(o => isoDe(o.criado) >= ini && isoDe(o.criado) <= fim);
+    const aprov = criadas.filter(o => !['Orçamento', 'Cancelado'].includes(o.status)).length;
+    const pagas = S.ordens.filter(o => o.pago && o.dataPagamento >= ini && o.dataPagamento <= fim);
+    let serv = 0, pec = 0; pagas.forEach(o => (o.itens || []).forEach(it => { const v = num(it.qtd || 1) * num(it.valor); if (it.tipo === 'Peça') pec += v; else serv += v; }));
+    const fat = pagas.reduce((s, o) => s + totalOS(o), 0);
+    el.innerHTML = `<div class="card"><h3>🔧 Oficina no mês</h3><div class="grid g4"><div class="stat"><small>Orçamentos feitos</small><b>${criadas.length}</b></div><div class="stat"><small>Aprovados</small><b>${aprov} <small>(${criadas.length ? Math.round(aprov / criadas.length * 100) : 0}%)</small></b></div><div class="stat"><small>OS pagas</small><b>${pagas.length}</b></div><div class="stat"><small>Ticket médio</small><b>${money(pagas.length ? fat / pagas.length : 0)}</b></div></div>
+    <div class="sep"></div>${barras({ 'Mão de obra (serviços)': serv, 'Peças': pec })}</div>`;
+  }
+};
+function totalOS(o) { return Math.max(0, totalItens(o.itens) - num(o.desconto)); }
+function nomeVeiculo(v) { return v ? `${v.modelo || ''}${v.placa ? ' ' + v.placa : ''}`.trim() : ''; }
+function itemOS(o) {
+  const c = porId('clientes', o.clienteId), v = porId('veiculos', o.veiculoId);
+  return `<div class="it" data-os="${o.id}"><div class="av" style="font-size:12px">#${o.numero}</div><div class="m"><b>${h(c?.nome || 'Sem cliente')}</b><small>${h(nomeVeiculo(v))} · ${fmtData(isoDe(o.criado))}${o.pago ? ' · 💵 pago' : ''}</small></div><div style="text-align:right">${chipStatus(o.status, COR_OF)}<div><b>${money(totalOS(o))}</b></div></div></div>`;
+}
+function ligarItensOS(el) { $$('[data-os]', el).forEach(b => b.onclick = () => detalheOS(b.dataset.os)); }
+
+/* --- Veículos --- */
+function formVeiculo(v, clienteId, onSalvo) {
+  v = v ? Object.assign({}, v) : { clienteId };
+  let cli = v.clienteId;
+  modal(v.id ? 'Editar veículo' : 'Novo veículo', `<form id="fv">${campoCliente(cli)}
+    <div class="grid g2">${campo('Placa *', 'placa', v.placa, 'text', 'style="text-transform:uppercase" maxlength="8"')}${campo('Modelo *', 'modelo', v.modelo, 'text', 'placeholder="Ex.: Gol 1.0"')}</div>
+    <div class="grid g3">${campo('Marca', 'marca', v.marca)}${campo('Ano', 'ano', v.ano, 'text', 'inputmode="numeric"')}${campo('Cor', 'cor', v.cor)}</div>
+    ${campo('Observações', 'obs', v.obs, 'textarea')}</form>`, {
+    onMount: el => { $('#cliBtn', el).onclick = () => escolherCliente(c => { cli = c.id; $('#cliNome', el).innerHTML = `<b>${h(c.nome)}</b>`; }); },
+    botoes: [{ texto: 'Cancelar' }, { texto: 'Salvar', classe: 'p', acao: () => {
+      const d = lerForm($('#fv')); d.placa = d.placa.toUpperCase().replace(/\s/g, '');
+      if (!d.placa || !d.modelo) { toast('Informe placa e modelo', 'erro'); return false; }
+      if (!cli) { toast('Escolha o cliente (dono do veículo)', 'erro'); return false; }
+      const dup = S.veiculos.find(x => x.placa === d.placa && x.id !== v.id);
+      if (dup) { toast('Já existe um veículo com essa placa', 'erro'); return false; }
+      const s = upsert('veiculos', Object.assign(v, d, { clienteId: cli })); toast('Veículo salvo', 'ok'); onSalvo ? onSalvo(s) : render();
+    } }]
+  });
+}
+function detalheVeiculo(id) {
+  const v = porId('veiculos', id); if (!v) return; const c = porId('clientes', v.clienteId);
+  const os = S.ordens.filter(o => o.veiculoId === v.id).sort((a, b) => b.numero - a.numero);
+  const ultKm = os.find(o => o.km)?.km;
+  modal(`${v.placa} · ${v.modelo}`, `<dl class="kv"><dt>Dono</dt><dd>${h(c?.nome || '—')} ${c ? `<small class="mut">${h(fmtTel(c.telefone))}</small>` : ''}</dd><dt>Veículo</dt><dd>${h([v.marca, v.modelo, v.ano, v.cor].filter(Boolean).join(' · '))}</dd>${ultKm ? `<dt>Último km</dt><dd>${h(ultKm)}</dd>` : ''}${v.obs ? `<dt>Obs.</dt><dd>${h(v.obs)}</dd>` : ''}</dl>
+    <div class="sep"></div><h3>📜 Histórico de serviços (${os.length})</h3><div class="list">${os.map(itemOS).join('') || '<p class="mut">Nenhum serviço registrado ainda.</p>'}</div>`, {
+    onMount: (el, fechar) => $$('[data-os]', el).forEach(b => b.onclick = () => { fechar(); detalheOS(b.dataset.os); }),
+    botoes: [{ texto: '🗑️', classe: 'err', acao: () => confirmar('Excluir este veículo? As ordens continuam salvas.', () => { remover('veiculos', v.id); render(); }) },
+      { texto: '✏️ Editar', acao: () => formVeiculo(v) }, { texto: '➕ Nova OS', classe: 'p', acao: () => formOS(null, { clienteId: v.clienteId, veiculoId: v.id }) }]
+  });
+}
+
+/* --- Ordens de serviço --- */
+function formOS(o, pre = {}) {
+  o = o ? JSON.parse(JSON.stringify(o)) : Object.assign({ status: 'Orçamento', itens: [{ tipo: 'Serviço', desc: '', qtd: 1, valor: 0 }], garantia: S.config.garantiaPadrao }, pre);
+  let cli = o.clienteId;
+  const opcoesVei = () => [['', '— escolha o veículo —'], ...S.veiculos.filter(v => v.clienteId === cli).map(v => [v.id, nomeVeiculo(v)]), ['__novo', '+ Cadastrar novo veículo']];
+  const m = modal(o.id ? `Editar OS nº ${o.numero}` : 'Novo orçamento / OS', `<form id="fo">${campoCliente(cli)}
+    <div class="grid g2"><div id="veiBox">${selectCampo('Veículo *', 'veiculoId', opcoesVei(), o.veiculoId)}</div>${campo('Km atual', 'km', o.km, 'text', 'inputmode="numeric"')}</div>
+    ${campo('Problema relatado pelo cliente', 'relato', o.relato, 'textarea', 'placeholder="Ex.: barulho na suspensão dianteira"')}
+    <h3>Peças e serviços</h3><div id="itBox"></div>
+    <div class="grid g2" style="margin-top:10px">${campo('Desconto (R$)', 'desconto', o.desconto ? dec(o.desconto) : '', 'text', 'inputmode="decimal"')}<div class="tot" id="totBox"></div></div>
+    <div class="grid g2">${selectCampo('Situação', 'status', ST_OF, o.status)}${campo('Previsão de entrega', 'previsao', o.previsao, 'date')}</div>
+    ${campo('Garantia', 'garantia', o.garantia)}
+    <div class="grid g2">${campo('Próxima revisão (data)', 'proxRevisao', o.proxRevisao, 'date')}${campo('Próxima revisão (km)', 'proxRevisaoKm', o.proxRevisaoKm, 'text', 'inputmode="numeric"')}</div>
+    ${campo('Observações internas', 'obs', o.obs, 'textarea')}</form>`, {
+    largo: true,
+    onMount: el => {
+      const atTot = () => { $('#totBox', el).innerHTML = `Total: ${money(Math.max(0, totalItens(o.itens) - num($('[name=desconto]', el).value)))}`; };
+      editorItens($('#itBox', el), o.itens, { tipos: TIPOS_OF, onChange: atTot, col: 'ordens' }); atTot();
+      $('[name=desconto]', el).oninput = atTot;
+      const ligarVei = () => { $('[name=veiculoId]', el).onchange = e => { if (e.target.value === '__novo') { if (!cli) { toast('Escolha o cliente primeiro', 'erro'); e.target.value = ''; return; } formVeiculo(null, cli, v => { $('#veiBox', el).innerHTML = selectCampo('Veículo *', 'veiculoId', opcoesVei(), v.id); ligarVei(); }); } }; };
+      ligarVei();
+      $('#cliBtn', el).onclick = () => escolherCliente(c => {
+        cli = c.id; $('#cliNome', el).innerHTML = `<b>${h(c.nome)}</b> <small class="mut">${h(fmtTel(c.telefone))}</small>`;
+        const vs = S.veiculos.filter(v => v.clienteId === cli);
+        $('#veiBox', el).innerHTML = selectCampo('Veículo *', 'veiculoId', opcoesVei(), vs.length === 1 ? vs[0].id : ''); ligarVei();
+      });
+    },
+    botoes: [{ texto: 'Cancelar' }, { texto: '💾 Salvar', classe: 'p', acao: () => {
+      const d = lerForm($('#fo')); d.desconto = num(d.desconto);
+      if (!cli) { toast('Escolha o cliente', 'erro'); return false; }
+      if (!d.veiculoId || d.veiculoId === '__novo') { toast('Escolha o veículo', 'erro'); return false; }
+      o.itens = o.itens.filter(i => i.desc || num(i.valor));
+      if (!o.numero) o.numero = proxSeq('os');
+      if (o.status !== d.status) (o.historico = o.historico || []).push({ ts: agora(), status: d.status });
+      if (d.status === 'Entregue' && !o.dataEntrega) o.dataEntrega = hojeISO();
+      const s = upsert('ordens', Object.assign(o, d, { clienteId: cli }));
+      toast(`OS nº ${s.numero} salva`, 'ok'); render(); detalheOS(s.id);
+    } }]
+  });
+  return m;
+}
+function textoOrcamento(o) {
+  const c = porId('clientes', o.clienteId), v = porId('veiculos', o.veiculoId);
+  return `*${o.status === 'Orçamento' ? 'ORÇAMENTO' : 'ORDEM DE SERVIÇO'} Nº ${o.numero}*\n${S.config.nome}\n\nCliente: ${c?.nome || ''}\nVeículo: ${nomeVeiculo(v)}${o.km ? ` · ${o.km} km` : ''}\n${o.relato ? `Relato: ${o.relato}\n` : ''}\n${textoItensWa(o.itens, TIPOS_OF)}\n\n${num(o.desconto) ? `Desconto: -${money(o.desconto)}\n` : ''}*TOTAL: ${money(totalOS(o))}*\n${o.previsao ? `Previsão: ${fmtData(o.previsao)}\n` : ''}${o.garantia ? `Garantia: ${o.garantia}\n` : ''}${o.status === 'Orçamento' ? '\nPodemos seguir com o serviço? Responda *APROVADO* para autorizar. 👍' : ''}`;
+}
+function imprimirOS(o) {
+  const c = porId('clientes', o.clienteId), v = porId('veiculos', o.veiculoId);
+  imprimir(`${cabecalhoDoc(o.status === 'Orçamento' ? 'ORÇAMENTO' : 'ORDEM DE SERVIÇO', 'Nº ' + o.numero + ' · ' + fmtData(isoDe(o.criado)))}
+  <div class="kv"><b>Cliente:</b><span>${h(c?.nome || '')} ${h(fmtTel(c?.telefone))}</span><b>Veículo:</b><span>${h([v?.marca, v?.modelo, v?.ano, v?.cor].filter(Boolean).join(' '))} · Placa ${h(v?.placa || '')}${o.km ? ' · ' + h(o.km) + ' km' : ''}</span>${o.relato ? `<b>Relato:</b><span>${h(o.relato)}</span>` : ''}</div>
+  <h2>Peças e serviços</h2>${tabelaItens(o.itens, true)}
+  ${num(o.desconto) ? `<div style="text-align:right">Subtotal: ${money(totalItens(o.itens))}<br>Desconto: -${money(o.desconto)}</div>` : ''}<div class="tot">TOTAL: ${money(totalOS(o))}</div>
+  <div class="kv" style="margin-top:10px">${o.previsao ? `<b>Previsão:</b><span>${fmtData(o.previsao)}</span>` : ''}${o.garantia ? `<b>Garantia:</b><span>${h(o.garantia)}</span>` : ''}${o.proxRevisao || o.proxRevisaoKm ? `<b>Próxima revisão:</b><span>${[fmtData(o.proxRevisao), o.proxRevisaoKm ? o.proxRevisaoKm + ' km' : ''].filter(Boolean).join(' ou ')}</span>` : ''}</div>
+  <div class="ass"><div>${h(S.config.nome)}</div><div>Cliente: ${h(c?.nome || '')}</div></div>`);
+}
+function detalheOS(id) {
+  const o = porId('ordens', id); if (!o) return;
+  const c = porId('clientes', o.clienteId), v = porId('veiculos', o.veiculoId);
+  modal(`OS nº ${o.numero}`, `<div class="row sp">${chipStatus(o.status, COR_OF)}${o.pago ? `<span class="chip vd">💵 Pago ${fmtData(o.dataPagamento)} · ${h(o.formaPagamento)}</span>` : '<span class="chip am">A receber</span>'}</div>
+    <dl class="kv" style="margin-top:10px"><dt>Cliente</dt><dd><b>${h(c?.nome || '—')}</b> <small class="mut">${h(fmtTel(c?.telefone))}</small></dd><dt>Veículo</dt><dd>${h(nomeVeiculo(v))}${o.km ? ` · ${h(o.km)} km` : ''}</dd>${o.relato ? `<dt>Relato</dt><dd>${h(o.relato)}</dd>` : ''}${o.previsao ? `<dt>Previsão</dt><dd>${fmtData(o.previsao)}</dd>` : ''}${o.garantia ? `<dt>Garantia</dt><dd>${h(o.garantia)}</dd>` : ''}${o.proxRevisao || o.proxRevisaoKm ? `<dt>Próx. revisão</dt><dd>${[fmtData(o.proxRevisao), o.proxRevisaoKm ? o.proxRevisaoKm + ' km' : ''].filter(Boolean).join(' / ')}</dd>` : ''}${o.obs ? `<dt>Obs.</dt><dd>${h(o.obs)}</dd>` : ''}</dl>
+    <div class="sep"></div>${tabelaItens(o.itens, true)}${num(o.desconto) ? `<p style="text-align:right">Desconto: -${money(o.desconto)}</p>` : ''}<div class="tot">Total: ${money(totalOS(o))}</div>
+    <div class="sep"></div><p class="hint">Mudar situação:</p><div class="row">${ST_OF.filter(s => s !== o.status).map(s => `<button class="btn sm" data-st="${s}">${s}</button>`).join('')}</div>`, {
+    largo: true,
+    onMount: (el, fechar) => $$('[data-st]', el).forEach(b => b.onclick = () => {
+      o.status = b.dataset.st; (o.historico = o.historico || []).push({ ts: agora(), status: o.status });
+      if (o.status === 'Entregue' && !o.dataEntrega) o.dataEntrega = hojeISO();
+      upsert('ordens', o); fechar(); render(); detalheOS(o.id);
+      if (o.status === 'Pronto') toast('Dica: avise o cliente pelo WhatsApp que o carro está pronto', 'ok');
+    }),
+    botoes: [
+      { texto: '🗑️', classe: 'err', acao: () => confirmar(`Excluir a OS nº ${o.numero}?${o.pago ? ' O lançamento no caixa também será removido.' : ''}`, () => { removerLancamentoRef(o.id); remover('ordens', o.id); render(); }) },
+      { texto: '🖨️ Imprimir', manter: true, acao: () => imprimirOS(o) },
+      { texto: '💬 WhatsApp', classe: 'wa', manter: true, acao: () => {
+        modal('Enviar pelo WhatsApp', '<p>O que deseja enviar?</p>', { botoes: [
+          { texto: '🧾 Orçamento / OS completa', classe: 'wa', acao: () => abrirWa(c?.telefone, textoOrcamento(o)) },
+          { texto: '✅ Avisar que está pronto', classe: 'wa', acao: () => abrirWa(c?.telefone, `Olá, ${primeiroNome(c?.nome)}! Aqui é da ${S.config.nome}. ✅ Seu ${nomeVeiculo(v)} já está pronto para retirada.\nValor: *${money(totalOS(o))}*\nAté já!`) }] });
+      } },
+      { texto: '✏️ Editar', acao: () => formOS(o) },
+      ...(!o.pago && o.status !== 'Cancelado' ? [{ texto: '💵 Receber', classe: 'ok', acao: () => modalPagamento(`Receber OS nº ${o.numero}`, totalOS(o), d => {
+        lancarCaixa({ tipo: 'entrada', valor: d.valor, data: d.data, forma: d.forma, categoria: 'Serviços', descricao: `OS nº ${o.numero} — ${c?.nome || ''} (${v?.placa || ''})`, ref: o.id });
+        o.pago = true; o.dataPagamento = d.data; o.formaPagamento = d.forma; o.valorPago = d.valor;
+        if (d.entregar) { o.status = 'Entregue'; o.dataEntrega = o.dataEntrega || hojeISO(); }
+        upsert('ordens', o); toast('Pagamento registrado no caixa ✔', 'ok'); render(); detalheOS(o.id);
+      }, { textoExtra: '<label class="row" style="margin-top:6px"><input type="checkbox" name="entregar" checked> Marcar veículo como entregue</label>' }) }] : [])
+    ]
+  });
+}
+function revisoesPendentes() {
+  const lim = somaDias(hojeISO(), 30); const vistos = new Set();
+  return S.ordens.filter(o => o.proxRevisao && o.proxRevisao <= lim && o.status !== 'Cancelado').sort((a, b) => b.numero - a.numero)
+    .filter(o => { if (vistos.has(o.veiculoId)) return false; vistos.add(o.veiculoId); return true; })
+    .filter(o => !S.ordens.some(x => x.veiculoId === o.veiculoId && x.numero > o.numero && x.status !== 'Cancelado'))
+    .sort((a, b) => a.proxRevisao.localeCompare(b.proxRevisao));
+}
+
+APP.registrar = () => {
+  view({
+    id: 'ordens', label: 'Orçamentos e OS', curto: 'OS', icone: '🧾', render(el, p) {
+      const st = p.st || 'Abertas';
+      const filtros = ['Abertas', ...ST_OF, 'Todas'];
+      el.innerHTML = `<input class="i search" id="q" placeholder="🔎 Buscar por cliente, placa ou nº" value="${h(p.q || '')}"><div class="tabs">${filtros.map(f => `<button data-f="${f}" class="${f === st ? 'on' : ''}">${f}${f !== 'Todas' && f !== 'Abertas' ? ` (${S.ordens.filter(o => o.status === f).length})` : ''}</button>`).join('')}</div><div class="list" id="l"></div>`;
+      const pintar = () => {
+        const q = norm($('#q').value);
+        const l = S.ordens.filter(o => st === 'Todas' || (st === 'Abertas' ? !['Entregue', 'Cancelado'].includes(o.status) : o.status === st)).filter(o => {
+          if (!q) return true; const c = porId('clientes', o.clienteId), v = porId('veiculos', o.veiculoId);
+          return norm(c?.nome).includes(q) || norm(v?.placa).includes(q.replace(/\s/g, '')) || norm(v?.modelo).includes(q) || String(o.numero) === q;
+        }).sort((a, b) => b.numero - a.numero);
+        $('#l').innerHTML = l.map(itemOS).join('') || '<div class="empty">Nenhuma ordem aqui.</div>'; ligarItensOS(el);
+      };
+      $('#q').oninput = pintar; pintar();
+      $$('[data-f]', el).forEach(b => b.onclick = () => ir('ordens', { st: b.dataset.f, q: $('#q').value }));
+      fab('+ Orçamento', () => formOS());
+    }
+  });
+  view({
+    id: 'veiculos', label: 'Veículos', icone: '🚗', render(el) {
+      el.innerHTML = `<input class="i search" id="q" placeholder="🔎 Buscar por placa, modelo ou dono"><div class="list" id="l"></div>`;
+      const pintar = () => {
+        const q = norm($('#q').value);
+        const l = S.veiculos.filter(v => { const c = porId('clientes', v.clienteId); return !q || norm(v.placa).includes(q.replace(/[\s-]/g, '')) || norm(v.modelo).includes(q) || norm(c?.nome).includes(q); }).sort((a, b) => a.placa.localeCompare(b.placa));
+        $('#l').innerHTML = l.map(v => { const c = porId('clientes', v.clienteId); const n = S.ordens.filter(o => o.veiculoId === v.id).length; return `<div class="it" data-id="${v.id}"><div class="av">🚗</div><div class="m"><b>${h(v.placa)} · ${h(v.modelo)}</b><small>${h(c?.nome || '')} · ${n} serviço(s)</small></div></div>`; }).join('') || '<div class="empty">Nenhum veículo cadastrado.</div>';
+        $$('[data-id]', el).forEach(it => it.onclick = () => detalheVeiculo(it.dataset.id));
+      };
+      $('#q').oninput = pintar; pintar();
+      fab('+ Veículo', () => formVeiculo());
+    }
+  });
+  view({
+    id: 'revisoes', label: 'Lembretes de revisão', curto: 'Revisões', icone: '🔔', render(el) {
+      const l = revisoesPendentes(); const h0 = hojeISO();
+      el.innerHTML = `<div class="banner az"><span style="font-size:22px">🔔</span><div class="grow">Veículos com revisão vencida ou vencendo nos próximos 30 dias. Um lembrete pelo WhatsApp traz o cliente de volta.</div></div>
+      <div class="list">${l.map(o => { const c = porId('clientes', o.clienteId), v = porId('veiculos', o.veiculoId); const venc = o.proxRevisao < h0;
+        return `<div class="it" style="cursor:default"><div class="av">🔧</div><div class="m"><b>${h(c?.nome || '')} · ${h(nomeVeiculo(v))}</b><small>Revisão: <b class="${venc ? 'neg' : ''}">${fmtData(o.proxRevisao)}${venc ? ' (vencida)' : ''}</b>${o.lembreteEnviado ? ' · lembrete enviado ' + fmtData(isoDe(o.lembreteEnviado)) : ''}</small></div><button class="btn wa sm" data-wa="${o.id}">💬 Lembrar</button></div>`; }).join('') || '<div class="empty">Nenhuma revisão próxima. 👍<br><small>Preencha "Próxima revisão" nas ordens de serviço.</small></div>'}</div>`;
+      $$('[data-wa]', el).forEach(b => b.onclick = () => {
+        const o = porId('ordens', b.dataset.wa), c = porId('clientes', o.clienteId), v = porId('veiculos', o.veiculoId);
+        if (abrirWa(c?.telefone, preencherMsg(S.config.msgRevisao, c, { veiculo: v?.modelo || 'veículo', placa: v?.placa || '' }))) { o.lembreteEnviado = agora(); upsert('ordens', o); setTimeout(render, 400); }
+      });
+    }
+  });
+};
+
+'use strict';
+/* ===== Núcleo comum dos sistemas WC — sem banco de dados, dados no aparelho + backup ===== */
+const $ = (s, el = document) => el.querySelector(s);
+const $$ = (s, el = document) => [...el.querySelectorAll(s)];
+const h = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+const agora = () => Date.now();
+const isoDe = d => { const x = new Date(d); x.setMinutes(x.getMinutes() - x.getTimezoneOffset()); return x.toISOString().slice(0, 10); };
+const hojeISO = () => isoDe(new Date());
+const somaDias = (iso, n) => { const d = new Date(iso + 'T12:00:00'); d.setDate(d.getDate() + n); return isoDe(d); };
+const money = v => (Number(v) || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+const num = v => { if (typeof v === 'number') return v; v = String(v || '').replace(/\s|R\$/g, ''); if (v.includes(',')) v = v.replace(/\./g, '').replace(',', '.'); return parseFloat(v) || 0; };
+const dec = v => (Number(v) || 0).toFixed(2).replace('.', ',');
+const fmtData = iso => iso ? String(iso).slice(0, 10).split('-').reverse().join('/') : '';
+const fmtDataHora = ts => ts ? new Date(ts).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '';
+const soDigitos = s => String(s || '').replace(/\D/g, '');
+const slug = s => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'negocio';
+const norm = s => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+const fmtTel = t => { const d = soDigitos(t); if (d.length === 11) return `(${d.slice(0, 2)}) ${d.slice(2, 7)}-${d.slice(7)}`; if (d.length === 10) return `(${d.slice(0, 2)}) ${d.slice(2, 6)}-${d.slice(6)}`; return t || ''; };
+const iniciais = n => String(n || '?').trim().split(/\s+/).slice(0, 2).map(p => p[0]).join('').toUpperCase();
+const primeiroNome = n => String(n || '').trim().split(/\s+/)[0] || '';
+const MESES = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'];
+const FORMAS = ['Dinheiro', 'Pix', 'Débito', 'Crédito'];
+const DIAS_LEMBRETE_BACKUP = 7;
+
+/* ---------- Estado ---------- */
+const STORE_KEY = 'wc_' + APP.id + '_v1';
+let S;
+function estadoVazio() {
+  const s = {
+    v: 1,
+    config: Object.assign({
+      nome: APP.nomePadrao, cor: APP.corPadrao, telefone: '', endereco: '', documento: '', logo: '', pin: '',
+      rodape: 'Obrigado pela preferência!',
+      msgAniversario: 'Olá, {primeiroNome}! 🎉 Hoje é seu dia e toda a equipe da {negocio} deseja um feliz aniversário, com muita saúde e alegria! 🎂'
+    }, APP.configPadrao || {}),
+    meta: { ultimoBackup: 0, seq: {}, removidos: {}, criado: agora() },
+    clientes: [], caixa: []
+  };
+  (APP.colecoes || []).forEach(c => s[c] = []);
+  if (APP.seed) APP.seed(s);
+  return s;
+}
+function colecoes() { return ['clientes', 'caixa', ...(APP.colecoes || [])]; }
+function carregar() {
+  try {
+    const raw = localStorage.getItem(STORE_KEY);
+    if (raw) {
+      S = JSON.parse(raw);
+      const base = estadoVazio();
+      for (const k in base) if (S[k] === undefined) S[k] = base[k];
+      S.config = Object.assign(base.config, S.config);
+      S.meta = Object.assign(base.meta, S.meta);
+      return;
+    }
+  } catch (e) { console.error(e); }
+  S = estadoVazio();
+  salvar();
+}
+function salvar() {
+  try { localStorage.setItem(STORE_KEY, JSON.stringify(S)); }
+  catch (e) { toast('Não foi possível salvar (memória cheia?). Faça um backup e remova a logo.', 'erro'); }
+}
+function proxSeq(nome) { S.meta.seq[nome] = (S.meta.seq[nome] || 0) + 1; return S.meta.seq[nome]; }
+function upsert(col, obj) {
+  obj.atualizado = agora();
+  if (!obj.id) { obj.id = uid(); obj.criado = agora(); S[col].push(obj); }
+  else { const i = S[col].findIndex(x => x.id === obj.id); if (i >= 0) S[col][i] = obj; else S[col].push(obj); }
+  salvar(); return obj;
+}
+function remover(col, id) { S[col] = S[col].filter(x => x.id !== id); S.meta.removidos[id] = agora(); salvar(); }
+function porId(col, id) { return (S[col] || []).find(x => x.id === id); }
+function temDados() { return colecoes().some(c => (S[c] || []).length > 0); }
+
+/* ---------- UI básica ---------- */
+function toast(msg, tipo = '') {
+  const box = $('#toast'); const d = document.createElement('div'); d.className = tipo; d.textContent = msg;
+  box.appendChild(d); setTimeout(() => d.remove(), 3200);
+}
+function modal(titulo, corpo, { botoes = [], onMount, largo } = {}) {
+  const bg = document.createElement('div'); bg.className = 'mbg';
+  bg.innerHTML = `<div class="mdl"${largo ? ' style="max-width:820px"' : ''}><div class="mh"><h2>${h(titulo)}</h2><button class="x" data-x>×</button></div><div class="mb">${corpo}</div>${botoes.length ? '<div class="mf"></div>' : ''}</div>`;
+  const fechar = () => bg.remove();
+  bg.addEventListener('click', e => { if (e.target === bg) fechar(); });
+  $('[data-x]', bg).onclick = fechar;
+  const mf = $('.mf', bg);
+  botoes.forEach(b => {
+    const el = document.createElement('button'); el.className = 'btn ' + (b.classe || ''); el.innerHTML = b.texto;
+    el.onclick = () => { const r = b.acao ? b.acao(fechar, bg) : null; if (r !== false && !b.manter) fechar(); };
+    mf.appendChild(el);
+  });
+  document.body.appendChild(bg);
+  if (onMount) onMount(bg, fechar);
+  const f = $('input.i,select.i,textarea.i', bg); if (f && !('ontouchstart' in window)) f.focus();
+  return { el: bg, fechar };
+}
+function confirmar(msg, cb, texto = 'Confirmar', classe = 'err') {
+  modal('Confirmação', `<p>${msg}</p>`, { botoes: [{ texto: 'Cancelar' }, { texto, classe, acao: () => cb() }] });
+}
+function campo(label, name, value = '', type = 'text', extra = '') {
+  if (type === 'textarea') return `<label class="f"><span>${label}</span><textarea class="i" name="${name}" ${extra}>${h(value)}</textarea></label>`;
+  return `<label class="f"><span>${label}</span><input class="i" type="${type}" name="${name}" value="${h(value)}" ${extra}></label>`;
+}
+function selectCampo(label, name, opcoes, value = '', extra = '') {
+  const ops = opcoes.map(o => { const [v, t] = Array.isArray(o) ? o : [o, o]; return `<option value="${h(v)}"${String(v) === String(value) ? ' selected' : ''}>${h(t)}</option>`; }).join('');
+  return `<label class="f"><span>${label}</span><select class="i" name="${name}" ${extra}>${ops}</select></label>`;
+}
+function lerForm(el) {
+  const o = {};
+  $$('[name]', el).forEach(i => {
+    if (i.type === 'checkbox') { if (i.dataset.multi) { (o[i.name] = o[i.name] || []); if (i.checked) o[i.name].push(i.value); } else o[i.name] = i.checked; }
+    else if (i.type === 'radio') { if (i.checked) o[i.name] = i.value; }
+    else o[i.name] = i.value.trim();
+  });
+  return o;
+}
+function baixar(blob, nome) {
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = nome;
+  document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1500);
+}
+function baixarCSV(nome, linhas) {
+  const csv = '﻿' + linhas.map(l => l.map(c => { c = c == null ? '' : String(c); return /[;"\n\r]/.test(c) ? '"' + c.replace(/"/g, '""') + '"' : c; }).join(';')).join('\r\n');
+  baixar(new Blob([csv], { type: 'text/csv;charset=utf-8' }), nome);
+  toast('Planilha baixada (abre no Excel)', 'ok');
+}
+function linkWa(tel, txt) { let d = soDigitos(tel); if (d && d.length <= 11) d = '55' + d; return 'https://wa.me/' + d + '?text=' + encodeURIComponent(txt); }
+function abrirWa(tel, txt) {
+  if (soDigitos(tel).length < 10) { toast('Telefone do cliente não cadastrado ou incompleto', 'erro'); return false; }
+  window.open(linkWa(tel, txt), '_blank'); return true;
+}
+function preencherMsg(tpl, cli, extra = {}) {
+  const dados = Object.assign({ nome: cli?.nome || '', primeiroNome: primeiroNome(cli?.nome), negocio: S.config.nome, telefoneNegocio: fmtTel(S.config.telefone) }, extra);
+  return String(tpl || '').replace(/\{(\w+)\}/g, (m, k) => dados[k] ?? m);
+}
+
+/* ---------- Impressão ---------- */
+const CSS_IMPRESSAO = `body{font-family:Arial,sans-serif;font-size:13px;color:#000;margin:18px}h1{font-size:18px;margin:0}h2{font-size:15px;margin:14px 0 6px;border-bottom:1px solid #000;padding-bottom:3px}
+.cab{display:flex;gap:12px;align-items:center;border-bottom:2px solid #000;padding-bottom:8px;margin-bottom:10px}.cab img{width:60px;height:60px;object-fit:contain}
+table{width:100%;border-collapse:collapse}th,td{border-bottom:1px solid #ccc;padding:5px 4px;text-align:left}td.n,th.n{text-align:right}.tot{font-size:16px;font-weight:bold;text-align:right;margin-top:8px}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:3px 12px}.ass{margin-top:40px;display:flex;gap:30px}.ass div{flex:1;border-top:1px solid #000;text-align:center;padding-top:4px;font-size:12px}
+.rod{margin-top:16px;font-size:12px;text-align:center}.peq{font-size:11px;color:#333}@media print{body{margin:6mm}}
+.cupom{max-width:300px}`;
+function cabecalhoDoc(titulo, sub = '') {
+  const c = S.config;
+  return `<div class="cab">${c.logo ? `<img src="${c.logo}">` : ''}<div><h1>${h(c.nome)}</h1><div class="peq">${[c.endereco, fmtTel(c.telefone), c.documento].filter(Boolean).map(h).join(' · ')}</div></div><div style="margin-left:auto;text-align:right"><b>${h(titulo)}</b><div class="peq">${h(sub)}</div></div></div>`;
+}
+function imprimir(html, cupom = false) {
+  const w = window.open('', '_blank');
+  if (!w) { toast('Permita janelas pop-up para imprimir', 'erro'); return; }
+  w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>${h(S.config.nome)}</title><style>${CSS_IMPRESSAO}</style></head><body${cupom ? ' class="cupom"' : ''}>${html}<div class="rod">${h(S.config.rodape || '')}</div><script>window.onload=function(){setTimeout(function(){window.print()},250)}<\/script></body></html>`);
+  w.document.close();
+}
+
+/* ---------- PIN (área protegida) ---------- */
+function hashPin(p) { let x = 5381; for (const c of 'wc' + String(p)) x = ((x << 5) + x + c.charCodeAt(0)) >>> 0; return 'h' + x.toString(36); }
+function desbloqueado() { return !S.config.pin || sessionStorage.getItem(STORE_KEY + '_ok') === '1'; }
+function bloquear() { sessionStorage.removeItem(STORE_KEY + '_ok'); toast('Área protegida bloqueada'); ir('inicio'); }
+function pedirPin(cb) {
+  const tentar = (fechar) => {
+    const v = $('#pinIn').value;
+    if (hashPin(v) === S.config.pin) { sessionStorage.setItem(STORE_KEY + '_ok', '1'); fechar(); cb && cb(); montarCabecalho(); }
+    else { toast('PIN incorreto', 'erro'); $('#pinIn').value = ''; }
+    return false;
+  };
+  modal('🔒 Área protegida', `<p class="mut">Caixa, relatórios e configurações pedem o PIN do responsável.</p><input id="pinIn" class="i pin" type="password" inputmode="numeric" maxlength="8" autocomplete="off"><p><a href="#" id="esqueci" class="hint">Esqueci o PIN</a></p>`, {
+    botoes: [{ texto: 'Cancelar' }, { texto: 'Entrar', classe: 'p', acao: tentar }],
+    onMount: (el, fechar) => {
+      $('#pinIn', el).addEventListener('keydown', e => { if (e.key === 'Enter') tentar(fechar); });
+      $('#esqueci', el).onclick = e => {
+        e.preventDefault(); fechar();
+        modal('Recuperar acesso', `<p>Para remover o PIN, digite o telefone do negócio cadastrado nas configurações (só números).</p><input id="recTel" class="i" inputmode="numeric">`, {
+          botoes: [{ texto: 'Cancelar' }, { texto: 'Remover PIN', classe: 'err', acao: () => {
+            if (soDigitos($('#recTel').value) && soDigitos($('#recTel').value) === soDigitos(S.config.telefone)) { S.config.pin = ''; salvar(); toast('PIN removido. Cadastre um novo nas Configurações.', 'ok'); cb && cb(); }
+            else { toast('Telefone não confere', 'erro'); return false; }
+          } }]
+        });
+      };
+    }
+  });
+}
+
+/* ---------- Navegação ---------- */
+const VIEWS = [];
+function view(v) { VIEWS.push(v); }
+let atual = 'inicio', paramsAtual = {};
+function ir(id, params = {}) {
+  const v = VIEWS.find(x => x.id === id); if (!v) return;
+  if (v.protegido && !desbloqueado()) { fecharMenu(); pedirPin(() => ir(id, params)); return; }
+  atual = id; paramsAtual = params; render(); fecharMenu(); window.scrollTo(0, 0);
+}
+function render() {
+  const v = VIEWS.find(x => x.id === atual);
+  $('#titulo').textContent = v.label;
+  const el = $('#conteudo'); el.innerHTML = '';
+  $$('.fab').forEach(f => f.remove());
+  v.render(el, paramsAtual);
+  montarNav();
+}
+function fab(texto, acao) { const b = document.createElement('button'); b.className = 'fab'; b.innerHTML = texto; b.onclick = acao; document.body.appendChild(b); }
+function montarNav() {
+  const nav = $('nav.bottom');
+  nav.innerHTML = APP.navPrincipal.map(id => { const v = VIEWS.find(x => x.id === id); return `<button data-v="${id}" class="${atual === id ? 'on' : ''}"><span>${v.icone}</span>${h(v.curto || v.label)}</button>`; }).join('') + `<button data-menu><span>☰</span>Menu</button>`;
+  $$('[data-v]', nav).forEach(b => b.onclick = () => ir(b.dataset.v));
+  $('[data-menu]', nav).onclick = abrirMenu;
+  const dr = $('.drawer');
+  dr.innerHTML = `<div class="dh"><b>${h(S.config.nome)}</b><div class="hint">${h(APP.titulo)}</div></div>` +
+    VIEWS.filter(v => !v.oculto).map(v => `<button data-v="${v.id}" class="${atual === v.id ? 'on' : ''}">${v.icone} ${h(v.label)}${v.protegido && S.config.pin ? '<span class="lk">🔒</span>' : ''}</button>`).join('');
+  $$('[data-v]', dr).forEach(b => b.onclick = () => ir(b.dataset.v));
+}
+function abrirMenu() { $('.drawer').classList.add('open'); $('.drawer-bg').classList.add('open'); }
+function fecharMenu() { $('.drawer')?.classList.remove('open'); $('.drawer-bg')?.classList.remove('open'); }
+function aplicarTema() {
+  document.documentElement.style.setProperty('--p', S.config.cor || APP.corPadrao);
+  document.title = S.config.nome + ' · ' + APP.titulo;
+  let m = $('meta[name=theme-color]'); if (m) m.content = S.config.cor;
+}
+function montarCabecalho() {
+  aplicarTema();
+  const c = S.config;
+  $('header.top').innerHTML = `<button class="ibtn" id="btnMenu">☰</button>${c.logo ? `<img class="logo" src="${c.logo}">` : ''}<div class="tt"><b id="titulo"></b><small>${h(c.nome)}</small></div>${c.pin && desbloqueado() ? '<button class="ibtn" id="btnLock" title="Bloquear">🔓</button>' : ''}`;
+  $('#btnMenu').onclick = abrirMenu;
+  const bl = $('#btnLock'); if (bl) bl.onclick = bloquear;
+  const v = VIEWS.find(x => x.id === atual); if (v) $('#titulo').textContent = v.label;
+}
+
+/* ---------- Clientes ---------- */
+function camposCliente(c = {}) {
+  const extras = (APP.camposCliente || []).map(f => f.type === 'select' ? selectCampo(f.label, f.name, f.opcoes, c[f.name] || '') : campo(f.label, f.name, c[f.name] || '', f.type || 'text', f.extra || '')).join('');
+  return `<div class="grid g2">${campo('Nome *', 'nome', c.nome, 'text', 'required')}${campo('WhatsApp', 'telefone', c.telefone, 'tel', 'inputmode="tel" placeholder="(14) 99999-9999"')}</div>
+  <div class="grid g2">${campo('Data de nascimento', 'nascimento', c.nascimento, 'date')}${campo('CPF (opcional)', 'cpf', c.cpf, 'text', 'inputmode="numeric"')}</div>
+  ${campo('Endereço', 'endereco', c.endereco)}${extras}${campo('Observações', 'obs', c.obs, 'textarea')}`;
+}
+function formCliente(c, onSalvo) {
+  c = c ? Object.assign({}, c) : {};
+  modal(c.id ? 'Editar cliente' : 'Novo cliente', `<form id="fc">${camposCliente(c)}</form>`, {
+    botoes: [{ texto: 'Cancelar' }, { texto: 'Salvar', classe: 'p', acao: (fechar) => {
+      const d = lerForm($('#fc'));
+      if (!d.nome) { toast('Informe o nome', 'erro'); return false; }
+      const dup = !c.id && soDigitos(d.telefone).length >= 10 && S.clientes.find(x => soDigitos(x.telefone) === soDigitos(d.telefone));
+      if (dup && !confirm(`Já existe um cliente com esse telefone: ${dup.nome}. Cadastrar mesmo assim?`)) return false;
+      const salvo = upsert('clientes', Object.assign(c, d));
+      toast('Cliente salvo', 'ok'); onSalvo && onSalvo(salvo);
+    } }]
+  });
+}
+function idadeEm(nasc) {
+  if (!nasc || nasc.length < 10) return null;
+  const [y, m, d] = nasc.split('-').map(Number); const t = new Date(); let a = t.getFullYear() - y;
+  if (t.getMonth() + 1 < m || (t.getMonth() + 1 === m && t.getDate() < d)) a--; return a > 0 && a < 120 ? a : null;
+}
+function detalheCliente(id) {
+  const c = porId('clientes', id); if (!c) return;
+  const extra = APP.clienteExtras ? APP.clienteExtras(c) : '';
+  const idade = idadeEm(c.nascimento);
+  modal(c.nome, `<dl class="kv">
+    <dt>WhatsApp</dt><dd>${h(fmtTel(c.telefone)) || '—'}</dd>
+    <dt>Nascimento</dt><dd>${c.nascimento ? fmtData(c.nascimento) + (idade ? ` (${idade} anos)` : '') : '—'}</dd>
+    ${c.cpf ? `<dt>CPF</dt><dd>${h(c.cpf)}</dd>` : ''}${c.endereco ? `<dt>Endereço</dt><dd>${h(c.endereco)}</dd>` : ''}
+    ${(APP.camposCliente || []).filter(f => c[f.name]).map(f => `<dt>${h(f.label)}</dt><dd>${h(c[f.name])}</dd>`).join('')}
+    ${c.obs ? `<dt>Obs.</dt><dd>${h(c.obs)}</dd>` : ''}
+    <dt>Cliente desde</dt><dd>${fmtData(isoDe(c.criado || agora()))}</dd></dl>${extra}`, {
+    botoes: [
+      { texto: '🗑️', classe: 'err', acao: () => confirmar(`Excluir o cliente <b>${h(c.nome)}</b>? O histórico ligado a ele continua salvo.`, () => { remover('clientes', c.id); toast('Cliente excluído'); render(); }) },
+      { texto: '💬 WhatsApp', classe: 'wa', manter: true, acao: () => abrirWa(c.telefone, `Olá, ${primeiroNome(c.nome)}! Aqui é da ${S.config.nome}. `) },
+      { texto: '✏️ Editar', classe: 'p', acao: () => formCliente(c, () => render()) }
+    ], onMount: (el, fechar) => APP.clienteExtrasMount && APP.clienteExtrasMount(el, c, fechar)
+  });
+}
+function escolherCliente(cb, titulo = 'Escolher cliente') {
+  const m = modal(titulo, `<input class="i search" id="bc" placeholder="Buscar por nome ou telefone"><div class="list" id="lc"></div>`, {
+    botoes: [{ texto: '+ Cadastrar novo cliente', classe: 'p', acao: () => formCliente(null, c => cb(c)) }],
+    onMount: (el, fechar) => {
+      const pintar = () => {
+        const q = norm($('#bc', el).value), qd = soDigitos($('#bc', el).value);
+        const l = S.clientes.filter(c => !q || norm(c.nome).includes(q) || (qd && soDigitos(c.telefone).includes(qd))).sort((a, b) => a.nome.localeCompare(b.nome)).slice(0, 60);
+        $('#lc', el).innerHTML = l.length ? l.map(c => `<div class="it" data-id="${c.id}"><div class="av">${h(iniciais(c.nome))}</div><div class="m"><b>${h(c.nome)}</b><small>${h(fmtTel(c.telefone))}</small></div></div>`).join('') : '<div class="empty">Nenhum cliente encontrado</div>';
+        $$('[data-id]', el).forEach(it => it.onclick = () => { fechar(); cb(porId('clientes', it.dataset.id)); });
+      };
+      $('#bc', el).oninput = pintar; pintar();
+    }
+  });
+  return m;
+}
+view({
+  id: 'clientes', label: 'Clientes', icone: '👥', render(el) {
+    el.innerHTML = `<input class="i search" id="q" placeholder="🔎 Buscar cliente por nome ou telefone"><div class="row sp" style="margin-bottom:8px"><small class="mut" id="cnt"></small><button class="btn sm" id="exp">⬇️ Exportar lista</button></div><div class="list" id="l"></div>`;
+    const pintar = () => {
+      const q = norm($('#q').value), qd = soDigitos($('#q').value);
+      const l = S.clientes.filter(c => !q || norm(c.nome).includes(q) || (qd && soDigitos(c.telefone).includes(qd))).sort((a, b) => a.nome.localeCompare(b.nome));
+      $('#cnt').textContent = `${l.length} cliente(s)`;
+      $('#l').innerHTML = l.length ? l.map(c => `<div class="it" data-id="${c.id}"><div class="av">${h(iniciais(c.nome))}</div><div class="m"><b>${h(c.nome)}</b><small>${h(fmtTel(c.telefone))}${c.nascimento ? ' · 🎂 ' + fmtData(c.nascimento).slice(0, 5) : ''}${APP.clienteResumo ? ' ' + APP.clienteResumo(c) : ''}</small></div></div>`).join('') : '<div class="empty">Nenhum cliente ainda.<br>Toque em <b>+ Cliente</b> para cadastrar.</div>';
+      $$('[data-id]', el).forEach(it => it.onclick = () => detalheCliente(it.dataset.id));
+    };
+    $('#q').oninput = pintar; pintar();
+    $('#exp').onclick = () => baixarCSV(`clientes-${slug(S.config.nome)}.csv`, [['Nome', 'WhatsApp', 'Nascimento', 'CPF', 'Endereço', ...(APP.camposCliente || []).map(f => f.label), 'Observações'],
+      ...S.clientes.map(c => [c.nome, fmtTel(c.telefone), fmtData(c.nascimento), c.cpf, c.endereco, ...(APP.camposCliente || []).map(f => c[f.name] || ''), c.obs])]);
+    fab('+ Cliente', () => formCliente(null, () => render()));
+  }
+});
+
+/* ---------- Aniversariantes ---------- */
+function aniversariantes(filtro) {
+  const hoje = hojeISO(), ano = new Date().getFullYear();
+  return S.clientes.filter(c => c.nascimento && c.nascimento.length >= 10).map(c => {
+    const md = c.nascimento.slice(5, 10);
+    let prox = `${ano}-${md}`; if (md === '02-29' && !(ano % 4 === 0 && (ano % 100 !== 0 || ano % 400 === 0))) prox = `${ano}-03-01`;
+    if (prox < hoje) prox = `${ano + 1}-${md}`;
+    const dias = Math.round((new Date(prox + 'T12:00:00') - new Date(hoje + 'T12:00:00')) / 864e5);
+    return { c, md, dias, prox };
+  }).filter(filtro).sort((a, b) => a.dias - b.dias || a.c.nome.localeCompare(b.c.nome));
+}
+function enviarParabens(c) {
+  if (abrirWa(c.telefone, preencherMsg(S.config.msgAniversario, c))) { c.parabensAno = new Date().getFullYear(); upsert('clientes', c); }
+}
+function linhaAniv(a, mostrarData = true) {
+  const enviado = a.c.parabensAno === new Date().getFullYear() && a.dias === 0;
+  const idade = idadeEm(a.c.nascimento);
+  return `<div class="it" style="cursor:default"><div class="av">🎂</div><div class="m"><b>${h(a.c.nome)}</b><small>${mostrarData ? fmtData(a.c.nascimento).slice(0, 5) + ' · ' : ''}${a.dias === 0 ? '<b class="pos">hoje</b>' : a.dias === 1 ? 'amanhã' : `em ${a.dias} dias`}${idade !== null ? ` · fará ${a.dias === 0 ? idade : idade + 1} anos` : ''}</small></div>${enviado ? '<span class="chip vd">✓ enviado</span>' : ''}<button class="btn wa sm" data-wa="${a.c.id}">💬 Parabéns</button></div>`;
+}
+function ligarParabens(el) { $$('[data-wa]', el).forEach(b => b.onclick = () => { enviarParabens(porId('clientes', b.dataset.wa)); setTimeout(render, 400); }); }
+view({
+  id: 'aniversarios', label: 'Aniversariantes', curto: 'Aniver.', icone: '🎂', render(el) {
+    const mesSel = paramsAtual.mes ?? new Date().getMonth();
+    const hoje = aniversariantes(a => a.dias === 0), semana = aniversariantes(a => a.dias > 0 && a.dias <= 7);
+    const doMes = S.clientes.filter(c => c.nascimento && +c.nascimento.slice(5, 7) === mesSel + 1).sort((a, b) => a.nascimento.slice(8, 10) - b.nascimento.slice(8, 10));
+    el.innerHTML = `<div class="card"><h3>🎉 Hoje (${hoje.length})</h3><div class="list">${hoje.map(a => linhaAniv(a, false)).join('') || '<div class="mut">Nenhum aniversariante hoje.</div>'}</div></div>
+    <div class="card"><h3>📅 Próximos 7 dias (${semana.length})</h3><div class="list">${semana.map(a => linhaAniv(a)).join('') || '<div class="mut">Ninguém nos próximos 7 dias.</div>'}</div></div>
+    <div class="card"><div class="row sp"><h3 style="margin:0">Aniversariantes do mês</h3><select class="i" id="ms" style="width:auto">${MESES.map((m, i) => `<option value="${i}"${i === mesSel ? ' selected' : ''}>${m}</option>`).join('')}</select></div><div class="list" style="margin-top:10px">${doMes.map(c => `<div class="it" data-id="${c.id}"><div class="av">${c.nascimento.slice(8, 10)}</div><div class="m"><b>${h(c.nome)}</b><small>${h(fmtTel(c.telefone))}</small></div></div>`).join('') || '<div class="mut">Nenhum aniversariante neste mês.</div>'}</div></div>
+    <div class="card"><h3>✍️ Mensagem de parabéns</h3><p class="hint">Use {primeiroNome}, {nome} e {negocio}. Ela é preenchida sozinha para cada cliente.</p><textarea class="i" id="msgA">${h(S.config.msgAniversario)}</textarea><div class="row" style="margin-top:8px"><button class="btn p sm" id="svA">Salvar mensagem</button></div></div>`;
+    ligarParabens(el);
+    $('#ms').onchange = e => ir('aniversarios', { mes: +e.target.value });
+    $$('[data-id]', el).forEach(it => it.onclick = () => detalheCliente(it.dataset.id));
+    $('#svA').onclick = () => { S.config.msgAniversario = $('#msgA').value; salvar(); toast('Mensagem salva', 'ok'); };
+  }
+});
+
+/* ---------- Caixa ---------- */
+function lancarCaixa(l) { return upsert('caixa', Object.assign({ data: hojeISO(), tipo: 'entrada', forma: 'Dinheiro', categoria: 'Vendas' }, l)); }
+function removerLancamentoRef(ref) { S.caixa.filter(l => l.ref === ref).forEach(l => remover('caixa', l.id)); }
+function categoriasCaixa(tipo) {
+  const base = tipo === 'saida' ? (APP.categoriasSaida || ['Fornecedores', 'Aluguel', 'Energia/Água', 'Internet/Telefone', 'Salários', 'Impostos', 'Outros']) : (APP.categoriasEntrada || ['Vendas', 'Serviços', 'Outros']);
+  const usadas = S.caixa.filter(l => l.tipo === tipo).map(l => l.categoria).filter(Boolean);
+  return [...new Set([...base, ...usadas])];
+}
+function formLancamento(l, tipo) {
+  l = l ? Object.assign({}, l) : { tipo, data: hojeISO(), forma: 'Dinheiro' };
+  const cats = categoriasCaixa(l.tipo);
+  modal(l.id ? 'Editar lançamento' : (l.tipo === 'saida' ? '➖ Nova saída' : '➕ Nova entrada'), `<form id="fl">
+    <div class="grid g2">${campo('Valor (R$) *', 'valor', l.valor ? dec(l.valor) : '', 'text', 'inputmode="decimal" placeholder="0,00"')}${campo('Data', 'data', l.data, 'date')}</div>
+    ${campo('Descrição', 'descricao', l.descricao, 'text', 'placeholder="Ex.: venda balcão, conta de luz..."')}
+    <div class="grid g2"><label class="f"><span>Categoria</span><input class="i" name="categoria" list="dlc" value="${h(l.categoria || cats[0])}"><datalist id="dlc">${cats.map(c => `<option value="${h(c)}">`).join('')}</datalist></label>${selectCampo('Forma de pagamento', 'forma', [...FORMAS, 'Outro'], l.forma)}</div>
+    ${l.ref ? '<p class="hint">⚠️ Lançamento gerado automaticamente por um atendimento/ordem.</p>' : ''}</form>`, {
+    botoes: [
+      ...(l.id ? [{ texto: '🗑️ Excluir', classe: 'err', acao: () => confirmar('Excluir este lançamento?', () => { remover('caixa', l.id); render(); }) }] : []),
+      { texto: 'Cancelar' },
+      { texto: 'Salvar', classe: 'p', acao: () => {
+        const d = lerForm($('#fl')); d.valor = num(d.valor);
+        if (d.valor <= 0) { toast('Informe um valor', 'erro'); return false; }
+        upsert('caixa', Object.assign(l, d)); toast('Lançamento salvo', 'ok'); render();
+      } }]
+  });
+}
+function periodo(tipo, ini, fim) {
+  const h0 = hojeISO();
+  if (tipo === 'hoje') return [h0, h0];
+  if (tipo === '7d') return [somaDias(h0, -6), h0];
+  if (tipo === 'mes') return [h0.slice(0, 8) + '01', h0];
+  if (tipo === 'mesant') { const d = new Date(); d.setDate(0); const f = isoDe(d); return [f.slice(0, 8) + '01', f]; }
+  return [ini || h0, fim || h0];
+}
+function totais(lista) {
+  const e = lista.filter(l => l.tipo === 'entrada').reduce((s, l) => s + num(l.valor), 0);
+  const s = lista.filter(l => l.tipo === 'saida').reduce((s, l) => s + num(l.valor), 0);
+  return { e, s, saldo: e - s };
+}
+view({
+  id: 'caixa', label: 'Caixa', icone: '💰', protegido: true, render(el, p) {
+    const tipoP = p.per || 'hoje';
+    const [ini, fim] = periodo(tipoP, p.ini, p.fim);
+    const lista = S.caixa.filter(l => l.data >= ini && l.data <= fim).sort((a, b) => (b.data + (b.criado || 0)).localeCompare(a.data + (a.criado || 0)));
+    const t = totais(lista);
+    const porForma = {}; lista.filter(l => l.tipo === 'entrada').forEach(l => porForma[l.forma] = (porForma[l.forma] || 0) + num(l.valor));
+    el.innerHTML = `<div class="tabs">${[['hoje', 'Hoje'], ['7d', '7 dias'], ['mes', 'Este mês'], ['mesant', 'Mês passado'], ['per', 'Período']].map(([k, n]) => `<button data-p="${k}" class="${tipoP === k ? 'on' : ''}">${n}</button>`).join('')}</div>
+    ${tipoP === 'per' ? `<div class="card row"><input type="date" class="i grow" id="pi" value="${ini}"><span>até</span><input type="date" class="i grow" id="pf" value="${fim}"><button class="btn p" id="pa">Ver</button></div>` : ''}
+    <div class="grid g3" style="margin-bottom:12px"><div class="stat"><small>Entradas</small><b class="pos">${money(t.e)}</b></div><div class="stat"><small>Saídas</small><b class="neg">${money(t.s)}</b></div><div class="stat"><small>Saldo</small><b class="${t.saldo >= 0 ? 'pos' : 'neg'}">${money(t.saldo)}</b></div></div>
+    ${Object.keys(porForma).length ? `<div class="card"><div class="row">${Object.entries(porForma).map(([f, v]) => `<span class="chip">${h(f)}: ${money(v)}</span>`).join('')}</div></div>` : ''}
+    <div class="row" style="margin-bottom:10px"><button class="btn ok" id="ne">➕ Entrada</button><button class="btn err" id="ns">➖ Saída</button><button class="btn sm" id="ex" style="margin-left:auto">⬇️ Excel</button></div>
+    <div class="list">${lista.map(l => `<div class="it" data-id="${l.id}"><div class="av" style="background:${l.tipo === 'entrada' ? 'var(--ok)' : 'var(--err)'}">${l.tipo === 'entrada' ? '+' : '−'}</div><div class="m"><b>${h(l.descricao || l.categoria)}</b><small>${fmtData(l.data)} · ${h(l.categoria || '')} · ${h(l.forma || '')}</small></div><b class="${l.tipo === 'entrada' ? 'pos' : 'neg'}">${money(l.valor)}</b></div>`).join('') || '<div class="empty">Nenhum lançamento no período.</div>'}</div>`;
+    $$('[data-p]', el).forEach(b => b.onclick = () => ir('caixa', { per: b.dataset.p }));
+    if ($('#pa')) $('#pa').onclick = () => ir('caixa', { per: 'per', ini: $('#pi').value, fim: $('#pf').value });
+    $('#ne').onclick = () => formLancamento(null, 'entrada');
+    $('#ns').onclick = () => formLancamento(null, 'saida');
+    $$('[data-id]', el).forEach(it => it.onclick = () => formLancamento(porId('caixa', it.dataset.id)));
+    $('#ex').onclick = () => baixarCSV(`caixa-${slug(S.config.nome)}-${ini}-a-${fim}.csv`, [['Data', 'Tipo', 'Descrição', 'Categoria', 'Forma', 'Valor'],
+      ...lista.slice().reverse().map(l => [fmtData(l.data), l.tipo === 'entrada' ? 'Entrada' : 'Saída', l.descricao, l.categoria, l.forma, (l.tipo === 'saida' ? '-' : '') + dec(l.valor)]),
+      [], ['', '', '', '', 'Entradas', dec(t.e)], ['', '', '', '', 'Saídas', dec(t.s)], ['', '', '', '', 'Saldo', dec(t.saldo)]]);
+  }
+});
+
+/* ---------- Relatórios ---------- */
+function barras(obj, fmt = money) {
+  const ent = Object.entries(obj).sort((a, b) => b[1] - a[1]); const max = Math.max(1, ...ent.map(e => e[1]));
+  return ent.map(([k, v]) => `<div style="margin-bottom:8px"><div class="row sp"><span>${h(k)}</span><b>${fmt(v)}</b></div><div class="bar"><i style="width:${(v / max * 100).toFixed(1)}%"></i></div></div>`).join('') || '<div class="mut">Sem dados no período.</div>';
+}
+view({
+  id: 'relatorios', label: 'Relatórios', icone: '📊', protegido: true, render(el, p) {
+    const mes = p.mes || hojeISO().slice(0, 7);
+    const ini = mes + '-01', fim = mes + '-31';
+    const lista = S.caixa.filter(l => l.data >= ini && l.data <= fim); const t = totais(lista);
+    const cat = {}, catS = {}, forma = {};
+    lista.forEach(l => { if (l.tipo === 'entrada') { cat[l.categoria || 'Outros'] = (cat[l.categoria || 'Outros'] || 0) + num(l.valor); forma[l.forma || 'Outro'] = (forma[l.forma || 'Outro'] || 0) + num(l.valor); } else catS[l.categoria || 'Outros'] = (catS[l.categoria || 'Outros'] || 0) + num(l.valor); });
+    const novos = S.clientes.filter(c => isoDe(c.criado || 0).slice(0, 7) === mes).length;
+    el.innerHTML = `<div class="card row"><span>Mês:</span><input type="month" class="i" id="mm" value="${mes}" style="width:auto"><button class="btn sm" id="ex" style="margin-left:auto">⬇️ Excel do mês</button></div>
+    <div class="grid g4" style="margin-bottom:12px"><div class="stat"><small>Entradas</small><b class="pos">${money(t.e)}</b></div><div class="stat"><small>Saídas</small><b class="neg">${money(t.s)}</b></div><div class="stat"><small>Resultado</small><b class="${t.saldo >= 0 ? 'pos' : 'neg'}">${money(t.saldo)}</b></div><div class="stat"><small>Clientes novos</small><b>${novos}</b></div></div>
+    <div id="relApp"></div>
+    <div class="grid g2"><div class="card"><h3>Entradas por categoria</h3>${barras(cat)}</div><div class="card"><h3>Entradas por forma de pagamento</h3>${barras(forma)}</div></div>
+    <div class="card"><h3>Saídas por categoria</h3>${barras(catS)}</div>`;
+    if (APP.relatorio) APP.relatorio($('#relApp'), ini, fim, mes);
+    $('#mm').onchange = e => ir('relatorios', { mes: e.target.value });
+    $('#ex').onclick = () => baixarCSV(`relatorio-${slug(S.config.nome)}-${mes}.csv`, [['Data', 'Tipo', 'Descrição', 'Categoria', 'Forma', 'Valor'], ...lista.sort((a, b) => a.data.localeCompare(b.data)).map(l => [fmtData(l.data), l.tipo === 'entrada' ? 'Entrada' : 'Saída', l.descricao, l.categoria, l.forma, (l.tipo === 'saida' ? '-' : '') + dec(l.valor)]), [], ['', '', '', '', 'Entradas', dec(t.e)], ['', '', '', '', 'Saídas', dec(t.s)], ['', '', '', '', 'Resultado', dec(t.saldo)]]);
+  }
+});
+
+/* ---------- Backup e importação ---------- */
+function pacoteBackup() {
+  S.meta.ultimoBackup = agora(); salvar();
+  return { formato: 'wc-backup', app: APP.id, appNome: APP.titulo, versao: 1, exportadoEm: new Date().toISOString(), negocio: S.config.nome, estado: S };
+}
+function nomeBackup() { const d = new Date(); return `backup-${APP.id}-${slug(S.config.nome)}-${hojeISO()}-${String(d.getHours()).padStart(2, '0')}h${String(d.getMinutes()).padStart(2, '0')}.json`; }
+function marcarBackup() { S.meta.ultimoBackup = agora(); salvar(); }
+function baixarBackup() {
+  baixar(new Blob([JSON.stringify(pacoteBackup())], { type: 'application/json' }), nomeBackup());
+  marcarBackup(); toast('Backup salvo no aparelho ✔', 'ok'); setTimeout(render, 300);
+}
+function podeCompartilhar() {
+  try { return !!(navigator.canShare && navigator.canShare({ files: [new File(['x'], 't.json', { type: 'application/json' })] })); } catch (e) { return false; }
+}
+async function compartilharBackup() {
+  const file = new File([JSON.stringify(pacoteBackup())], nomeBackup(), { type: 'application/json' });
+  try { await navigator.share({ files: [file], title: 'Backup ' + S.config.nome, text: `Backup do sistema ${APP.titulo} — ${S.config.nome} (${fmtDataHora(agora())})` }); marcarBackup(); toast('Backup enviado ✔', 'ok'); render(); }
+  catch (e) { if (e.name !== 'AbortError') { toast('Não deu para compartilhar; baixando o arquivo.', 'erro'); baixarBackup(); } }
+}
+function contagem(est) { return colecoes().map(c => [APP.nomesColecoes?.[c] || ({ clientes: 'Clientes', caixa: 'Lançamentos de caixa' }[c]) || c, (est[c] || []).length]); }
+function importarArquivo(file) {
+  const r = new FileReader();
+  r.onload = () => {
+    let pac;
+    try { pac = JSON.parse(r.result); } catch (e) { toast('Arquivo inválido: não é um backup.', 'erro'); return; }
+    if (!pac || pac.formato !== 'wc-backup' || !pac.estado) { toast('Este arquivo não é um backup deste sistema.', 'erro'); return; }
+    if (pac.app !== APP.id) { modal('Backup de outro sistema', `<p>Este arquivo é do sistema <b>${h(pac.appNome || pac.app)}</b>, e este é o sistema <b>${h(APP.titulo)}</b>. Abra o backup no sistema certo.</p>`, { botoes: [{ texto: 'Entendi', classe: 'p' }] }); return; }
+    const est = pac.estado;
+    modal('Importar backup', `<dl class="kv"><dt>Negócio</dt><dd><b>${h(pac.negocio)}</b></dd><dt>Gerado em</dt><dd>${fmtDataHora(new Date(pac.exportadoEm).getTime())}</dd></dl>
+      <div class="sep"></div><table class="t"><tr><th>Dados</th><th class="n">No arquivo</th><th class="n">Neste aparelho</th></tr>${contagem(est).map(([n, v], i) => `<tr><td>${h(n)}</td><td class="n">${v}</td><td class="n">${contagem(S)[i][1]}</td></tr>`).join('')}</table>
+      <div class="sep"></div><p><b>Substituir</b>: apaga o que está neste aparelho e deixa igual ao backup.<br><b>Juntar</b>: mantém os dados daqui e acrescenta os do backup (o registro mais recente vence).</p>`, {
+      botoes: [{ texto: 'Cancelar' },
+        { texto: '🔀 Juntar', classe: 'p', acao: () => { mesclar(est); finalizarImport('Dados juntados com sucesso ✔'); } },
+        { texto: '♻️ Substituir', classe: 'err', acao: () => confirmar('Tem certeza? Tudo que está neste aparelho será trocado pelo conteúdo do backup.', () => { S = est; const base = estadoVazio(); for (const k in base) if (S[k] === undefined) S[k] = base[k]; S.config = Object.assign(base.config, S.config); S.meta = Object.assign(base.meta, S.meta); finalizarImport('Backup restaurado ✔'); }, 'Substituir tudo') }]
+    });
+  };
+  r.readAsText(file);
+}
+function mesclar(novo) {
+  const rem = Object.assign({}, S.meta.removidos || {}, novo.meta?.removidos || {});
+  colecoes().forEach(c => {
+    const mapa = new Map();
+    [...(S[c] || []), ...(novo[c] || [])].forEach(o => { const ex = mapa.get(o.id); if (!ex || (o.atualizado || 0) > (ex.atualizado || 0)) mapa.set(o.id, o); });
+    S[c] = [...mapa.values()].filter(o => !(rem[o.id] && rem[o.id] >= (o.atualizado || 0)));
+  });
+  S.meta.removidos = rem;
+  for (const k in (novo.meta?.seq || {})) S.meta.seq[k] = Math.max(S.meta.seq[k] || 0, novo.meta.seq[k]);
+  for (const k in (novo.config || {})) if (!S.config[k] && novo.config[k]) S.config[k] = novo.config[k];
+}
+function finalizarImport(msg) { sessionStorage.removeItem(STORE_KEY + '_ok'); aplicarLicenca(); salvar(); montarCabecalho(); toast(msg, 'ok'); ir('inicio'); }
+function blocoBackup() {
+  const ub = S.meta.ultimoBackup;
+  return `<div class="card" id="bkp"><h3>💾 Backup e importação</h3>
+  <p class="hint">Os dados ficam guardados neste aparelho. Faça backup com frequência e guarde o arquivo (no WhatsApp, e-mail ou Google Drive). Para usar em outro celular ou computador, abra o sistema lá e toque em <b>Importar backup</b>.</p>
+  <p>Último backup: <b>${ub ? fmtDataHora(ub) : 'nunca feito'}</b></p>
+  <div class="row"><button class="btn p" id="bk1">⬇️ Baixar backup</button>${podeCompartilhar() ? '<button class="btn wa" id="bk2">📤 Enviar backup (WhatsApp/e-mail)</button>' : ''}<button class="btn" id="bk3">📂 Importar backup</button><input type="file" id="bkf" accept=".json,application/json" hidden></div></div>`;
+}
+function ligarBackup(el) {
+  $('#bk1', el).onclick = baixarBackup;
+  if ($('#bk2', el)) $('#bk2', el).onclick = compartilharBackup;
+  $('#bk3', el).onclick = () => $('#bkf', el).click();
+  $('#bkf', el).onchange = e => { const f = e.target.files[0]; if (f) importarArquivo(f); e.target.value = ''; };
+}
+function precisaBackup() { return temDados() && (!S.meta.ultimoBackup || agora() - S.meta.ultimoBackup > DIAS_LEMBRETE_BACKUP * 864e5); }
+
+/* ---------- Configurações ---------- */
+function reduzirImagem(file, max = 256) {
+  return new Promise((ok, err) => {
+    const r = new FileReader(); r.onerror = err;
+    r.onload = () => { const img = new Image(); img.onerror = err; img.onload = () => {
+      const k = Math.min(1, max / Math.max(img.width, img.height)); const c = document.createElement('canvas');
+      c.width = Math.round(img.width * k); c.height = Math.round(img.height * k); const ctx = c.getContext('2d'); ctx.drawImage(img, 0, 0, c.width, c.height);
+      ok(c.toDataURL('image/png'));
+    }; img.src = r.result; };
+    r.readAsDataURL(file);
+  });
+}
+view({
+  id: 'config', label: 'Configurações', icone: '⚙️', protegido: true, render(el) {
+    const c = S.config;
+    el.innerHTML = `<div class="card"><h3>🏪 Dados do negócio</h3><form id="fcfg">
+      ${campo('Nome do negócio' + (LIC ? ' 🔒' : ''), 'nome', c.nome, 'text', LIC ? 'readonly' : '')}
+      <div class="grid g2">${campo('WhatsApp do negócio', 'telefone', c.telefone, 'tel', 'inputmode="tel"')}${campo('CNPJ / CPF' + (LIC && LIC.documento ? ' 🔒' : ''), 'documento', c.documento, 'text', LIC && LIC.documento ? 'readonly' : '')}</div>
+      ${campo('Endereço', 'endereco', c.endereco)}${campo('Rodapé dos recibos', 'rodape', c.rodape)}
+      ${(APP.camposConfig || []).map(f => campo(f.label, f.name, c[f.name] ?? '', f.type || 'text', f.extra || '')).join('')}
+      </form><button class="btn p" id="svc">Salvar dados</button></div>
+    <div class="card"><h3>🎨 Aparência</h3><div class="row"><div>${c.logo ? `<img src="${c.logo}" style="width:64px;height:64px;border-radius:12px;object-fit:cover;border:1px solid var(--bd)">` : '<div class="av" style="width:64px;height:64px;border-radius:12px">Logo</div>'}</div>
+      <div class="grow"><button class="btn sm" id="lg">📷 Escolher logo</button> ${c.logo ? '<button class="btn sm err" id="lgx">Remover</button>' : ''}<input type="file" id="lgf" accept="image/*" hidden>
+      <div class="row" style="margin-top:10px"><span>Cor principal:</span><input type="color" id="cor" value="${h(c.cor)}" style="width:54px;height:36px;border:0;background:none"></div></div></div></div>
+    <div class="card"><h3>🔒 PIN de acesso</h3><p class="hint">Com PIN, funcionários usam o sistema normalmente, mas Caixa, Relatórios e Configurações ${APP.textoPin || ''}pedem a senha.</p>
+      ${c.pin ? '<p class="pos">PIN ativo ✔</p><div class="row"><button class="btn sm" id="pinT">Trocar PIN</button><button class="btn sm err" id="pinR">Remover PIN</button></div>' : '<button class="btn sm p" id="pinT">Criar PIN</button>'}</div>
+    <div id="cfgApp"></div>
+    ${blocoBackup()}
+    <div class="card"><h3>⚠️ Zona de perigo</h3><p class="hint">Apaga todos os dados deste aparelho. Faça backup antes.</p><button class="btn err sm" id="zap">Apagar todos os dados</button></div>
+    <p class="hint" style="text-align:center">${h(APP.titulo)} · dados salvos só neste aparelho · v1.1${LIC ? ` · licença ${h(LIC.id)}${LIC.demo ? ' (demonstração)' : ''}` : ''}</p><p class="hint" style="text-align:center">${LIC ? '🔒 Nome e CNPJ definidos na licença. Para alterar, fale com o suporte.' : ''}</p>`;
+    $('#svc').onclick = () => { Object.assign(S.config, lerForm($('#fcfg'))); aplicarLicenca(); salvar(); montarCabecalho(); montarNav(); toast('Dados salvos', 'ok'); };
+    $('#lg').onclick = () => $('#lgf').click();
+    $('#lgf').onchange = async e => { const f = e.target.files[0]; if (!f) return; try { S.config.logo = await reduzirImagem(f); salvar(); montarCabecalho(); render(); toast('Logo salva', 'ok'); } catch (er) { toast('Não foi possível ler a imagem', 'erro'); } };
+    if ($('#lgx')) $('#lgx').onclick = () => { S.config.logo = ''; salvar(); montarCabecalho(); render(); };
+    $('#cor').onchange = e => { S.config.cor = e.target.value; salvar(); aplicarTema(); };
+    $('#pinT').onclick = () => modal('Definir PIN', `${campo('Novo PIN (4 a 8 números)', 'p1', '', 'password', 'inputmode="numeric" maxlength="8"')}${campo('Repita o PIN', 'p2', '', 'password', 'inputmode="numeric" maxlength="8"')}<p class="hint">Se esquecer, dá para remover o PIN digitando o WhatsApp do negócio cadastrado acima.</p>`, {
+      botoes: [{ texto: 'Cancelar' }, { texto: 'Salvar PIN', classe: 'p', acao: (f, m) => { const d = lerForm(m); if (!/^\d{4,8}$/.test(d.p1)) { toast('Use de 4 a 8 números', 'erro'); return false; } if (d.p1 !== d.p2) { toast('Os PINs não conferem', 'erro'); return false; } S.config.pin = hashPin(d.p1); sessionStorage.setItem(STORE_KEY + '_ok', '1'); salvar(); montarCabecalho(); render(); toast('PIN salvo', 'ok'); } }]
+    });
+    if ($('#pinR')) $('#pinR').onclick = () => confirmar('Remover o PIN? Qualquer pessoa poderá ver o caixa.', () => { S.config.pin = ''; salvar(); montarCabecalho(); render(); });
+    ligarBackup(el);
+    if (APP.configExtras) APP.configExtras($('#cfgApp'));
+    $('#zap').onclick = () => modal('Apagar tudo', `<p>Digite <b>APAGAR</b> para confirmar.</p><input class="i" id="zc">`, { botoes: [{ texto: 'Cancelar' }, { texto: 'Apagar tudo', classe: 'err', acao: () => { if ($('#zc').value.trim().toUpperCase() !== 'APAGAR') { toast('Digite APAGAR', 'erro'); return false; } localStorage.removeItem(STORE_KEY); sessionStorage.removeItem(STORE_KEY + '_ok'); carregar(); aplicarLicenca(); montarCabecalho(); ir('inicio'); toast('Dados apagados'); } }] });
+  }
+});
+
+/* ---------- Início ---------- */
+view({
+  id: 'inicio', label: 'Início', icone: '🏠', render(el) {
+    const hoje = aniversariantes(a => a.dias === 0);
+    const lc = S.caixa.filter(l => l.data === hojeISO()); const t = totais(lc);
+    el.innerHTML = `${precisaBackup() ? `<div class="banner am"><span style="font-size:22px">💾</span><div class="grow"><b>Faça um backup</b><div class="hint">${S.meta.ultimoBackup ? 'Último backup há mais de ' + DIAS_LEMBRETE_BACKUP + ' dias.' : 'Você ainda não fez nenhum backup.'} Guarde seus dados com segurança.</div></div><button class="btn p sm" id="bkNow">Fazer agora</button></div>` : ''}
+    ${!S.config.telefone ? `<div class="banner az"><span style="font-size:22px">👋</span><div class="grow"><b>Bem-vindo!</b><div class="hint">Comece colocando o nome, a logo e o WhatsApp do negócio nas Configurações.</div></div><button class="btn sm" id="goCfg">Configurar</button></div>` : ''}
+    <div id="iniApp"></div>
+    ${hoje.length ? `<div class="card"><h3>🎂 Aniversariantes de hoje</h3><div class="list">${hoje.map(a => linhaAniv(a, false)).join('')}</div></div>` : ''}
+    <div class="card"><div class="row sp"><h3 style="margin:0">💰 Caixa de hoje</h3>${desbloqueado() ? '<button class="btn sm" id="goCx">Abrir caixa</button>' : '<button class="btn sm" id="goCx">🔒 Ver</button>'}</div>
+    ${desbloqueado() ? `<div class="grid g3" style="margin-top:10px"><div class="stat"><small>Entradas</small><b class="pos">${money(t.e)}</b></div><div class="stat"><small>Saídas</small><b class="neg">${money(t.s)}</b></div><div class="stat"><small>Saldo</small><b>${money(t.saldo)}</b></div></div>` : '<p class="hint">Protegido por PIN.</p>'}</div>`;
+    if ($('#bkNow')) $('#bkNow').onclick = () => { if (podeCompartilhar()) modal('Fazer backup', '<p>Como prefere guardar?</p>', { botoes: [{ texto: '⬇️ Baixar no aparelho', classe: 'p', acao: baixarBackup }, { texto: '📤 Enviar (WhatsApp/e-mail)', classe: 'wa', acao: compartilharBackup }] }); else baixarBackup(); };
+    if ($('#goCfg')) $('#goCfg').onclick = () => ir('config');
+    $('#goCx').onclick = () => ir('caixa');
+    ligarParabens(el);
+    if (APP.inicio) APP.inicio($('#iniApp'));
+  }
+});
+
+
+/* ---------- Licença (anti-cópia, sem banco de dados) ---------- */
+// A versão de cada cliente traz LICENCA (dados assinados por WC), LIC_PUB (chave pública), LIC_URL (lista de clientes ativos) e SUPORTE_TEL.
+const LIC_KEY = STORE_KEY + '_lic';
+const LIC_DIAS_AVISO = 10, LIC_DIAS_BLOQUEIO = 20;
+let LIC = null; // dados da licença válida
+function licMeta() { try { return JSON.parse(localStorage.getItem(LIC_KEY) || '{}'); } catch (e) { return {}; } }
+function licSalvar(m) { try { localStorage.setItem(LIC_KEY, JSON.stringify(m)); } catch (e) { } }
+function b64bytes(b) { const s = atob(b); const u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); return u; }
+async function licAssinaturaOk() {
+  if (typeof LICENCA === 'undefined' || typeof LIC_PUB === 'undefined' || !crypto?.subtle) return false;
+  try {
+    const k = await crypto.subtle.importKey('jwk', LIC_PUB, { name: 'ECDSA', namedCurve: 'P-256' }, false, ['verify']);
+    return await crypto.subtle.verify({ name: 'ECDSA', hash: 'SHA-256' }, k, b64bytes(LICENCA.assinatura), new TextEncoder().encode(LICENCA.dados));
+  } catch (e) { return false; }
+}
+function aplicarLicenca() {
+  if (!LIC) return;
+  S.config.nome = LIC.nome;
+  if (LIC.documento) S.config.documento = LIC.documento;
+  if (!S.config.telefone && LIC.telefone) S.config.telefone = LIC.telefone;
+  if (!S.config.endereco && LIC.endereco) S.config.endereco = LIC.endereco;
+  if (!S.config.logo && typeof LICENCA !== 'undefined' && LICENCA.logo) S.config.logo = LICENCA.logo;
+  if (!S.config.corLic && LIC.cor) { S.config.cor = LIC.cor; S.config.corLic = 1; }
+  salvar();
+}
+function telaBloqueio(titulo, msg) {
+  $('#licBloq')?.remove();
+  const tel = typeof SUPORTE_TEL !== 'undefined' ? SUPORTE_TEL : '';
+  document.body.insertAdjacentHTML('beforeend', `<div id="licBloq" style="position:fixed;inset:0;z-index:300;background:#f4f5f7;display:flex;align-items:center;justify-content:center;padding:20px"><div class="card" style="max-width:420px;text-align:center;padding:26px">
+    <div style="font-size:46px">🔒</div><h2 style="margin:8px 0">${h(titulo)}</h2><p class="mut">${h(msg)}</p>
+    <div class="grid" style="margin-top:16px">${tel ? `<a class="btn wa blk" target="_blank" href="${linkWa(tel, `Olá! Preciso de ajuda com a licença do sistema ${APP.titulo} — ${S.config.nome}.`)}">💬 Falar com o suporte</a>` : ''}
+    <button class="btn blk" id="lbTenta">🔄 Tentar novamente</button><button class="btn blk" id="lbBk">💾 Baixar backup dos meus dados</button></div>
+    <p class="hint" style="margin-top:12px">Seus dados continuam guardados neste aparelho.</p></div></div>`);
+  $('#lbTenta').onclick = () => verificarLicenca(true);
+  $('#lbBk').onclick = baixarBackup;
+}
+function faixaLicenca(txt, cor = '#fff4e0') {
+  $('#licFaixa')?.remove();
+  if (!txt) return;
+  $('main').insertAdjacentHTML('beforebegin', `<div id="licFaixa" style="background:${cor};text-align:center;font-size:13px;padding:6px 10px;border-bottom:1px solid var(--bd)">${txt}</div>`);
+}
+async function verificarLicenca(manual) {
+  if (typeof LICENCA === 'undefined') { faixaLicenca('🧪 Versão de demonstração'); return; }
+  if (!(await licAssinaturaOk())) { telaBloqueio('Licença inválida', 'Este sistema não possui uma licença válida. Fale com o suporte.'); return; }
+  let d; try { d = JSON.parse(LICENCA.dados); } catch (e) { telaBloqueio('Licença inválida', 'Fale com o suporte.'); return; }
+  if (d.nicho !== APP.id) { telaBloqueio('Licença inválida', 'Esta licença é de outro sistema.'); return; }
+  LIC = d; aplicarLicenca(); montarCabecalho();
+  if (d.demo) { faixaLicenca('🧪 Versão de demonstração — ' + h(d.nome)); $('#licBloq')?.remove(); return; }
+  const m = licMeta(); if (!m.primeiro) { m.primeiro = agora(); licSalvar(m); }
+  let st = null;
+  try {
+    const ctl = new AbortController(); const to = setTimeout(() => ctl.abort(), 7000);
+    const r = await fetch(LIC_URL + (LIC_URL.includes('?') ? '&' : '?') + 't=' + agora(), { cache: 'no-store', signal: ctl.signal }); clearTimeout(to);
+    if (r.ok) { const j = await r.json(); st = (j.clientes || {})[d.id] || { status: 'bloqueado', msg: 'Licença não encontrada.' }; }
+  } catch (e) { }
+  if (st) {
+    m.ultimaVerificacao = agora(); m.status = st.status; m.msg = st.msg || ''; licSalvar(m);
+  }
+  if (m.status === 'bloqueado') { telaBloqueio('Sistema bloqueado', m.msg || 'Sua licença está suspensa. Fale com o suporte para regularizar.'); return; }
+  $('#licBloq')?.remove();
+  const base = m.ultimaVerificacao || m.primeiro; const dias = (agora() - base) / 864e5;
+  if (!st && dias > LIC_DIAS_BLOQUEIO) { telaBloqueio('Conecte-se à internet', `O sistema precisa de internet uma vez a cada ${LIC_DIAS_BLOQUEIO} dias para confirmar a licença. Conecte e toque em Tentar novamente.`); return; }
+  if (!st && dias > LIC_DIAS_AVISO) faixaLicenca(`📶 Conecte-se à internet para confirmar a licença (faltam ${Math.max(0, Math.ceil(LIC_DIAS_BLOQUEIO - dias))} dias).`);
+  else faixaLicenca('');
+  if (manual && st) toast('Licença confirmada ✔', 'ok');
+}
+
+/* ---------- Partida ---------- */
+function iniciar() {
+  carregar();
+  document.body.insertAdjacentHTML('afterbegin', `<header class="top"></header><div class="drawer-bg"></div><div class="drawer"></div><main id="conteudo"></main><nav class="bottom"></nav><div id="toast"></div>`);
+  $('.drawer-bg').onclick = fecharMenu;
+  // ordena: Início primeiro, depois as telas do nicho, depois as comuns
+  const ordem = ['inicio', ...(APP.ordemMenu || []), 'clientes', 'aniversarios', 'caixa', 'relatorios', 'config'];
+  VIEWS.sort((a, b) => { const ia = ordem.indexOf(a.id), ib = ordem.indexOf(b.id); return (ia < 0 ? 50 : ia) - (ib < 0 ? 50 : ib); });
+  montarCabecalho();
+  ir('inicio');
+  window.addEventListener('storage', e => { if (e.key === STORE_KEY) { carregar(); aplicarLicenca(); render(); } });
+  verificarLicenca().then(() => render());
+  setInterval(() => verificarLicenca(), 6 * 3600e3);
+}
+
+/* ===== Componentes de itens (peças/serviços) usados por oficina e assistência ===== */
+const totalItens = itens => (itens || []).reduce((s, it) => s + num(it.qtd || 1) * num(it.valor), 0);
+function sugestoesItens(col) {
+  const m = {}; (S[col] || []).forEach(o => (o.itens || []).forEach(it => { if (it.desc) m[it.desc] = { valor: num(it.valor), tipo: it.tipo }; }));
+  return m;
+}
+function editorItens(cont, itens, { tipos, onChange, col } = {}) {
+  const sug = col ? sugestoesItens(col) : {};
+  const dl = 'dl' + uid();
+  const pintar = () => {
+    cont.innerHTML = `<div class="itens"><div class="ln ${tipos ? 'tp' : ''} hint">${tipos ? '<span>Tipo</span>' : ''}<span>Descrição</span><span>Qtd</span><span>Valor un.</span><span></span></div>
+    ${itens.map((it, i) => `<div class="ln ${tipos ? 'tp' : ''}" data-i="${i}">${tipos ? `<select data-k="tipo">${tipos.map(t => `<option${t === it.tipo ? ' selected' : ''}>${t}</option>`).join('')}</select>` : ''}<input data-k="desc" list="${dl}" placeholder="Descrição" value="${h(it.desc)}"><input data-k="qtd" inputmode="decimal" value="${h(it.qtd ?? 1)}"><input data-k="valor" inputmode="decimal" placeholder="0,00" value="${it.valor ? dec(it.valor) : ''}"><button type="button" class="btn sm err" data-rm="${i}">×</button></div>`).join('')}
+    </div><datalist id="${dl}">${Object.keys(sug).slice(0, 200).map(d => `<option value="${h(d)}">`).join('')}</datalist><button type="button" class="btn sm" data-add>+ Adicionar item</button>`;
+    $$('[data-i]', cont).forEach(ln => {
+      const i = +ln.dataset.i;
+      $$('[data-k]', ln).forEach(inp => {
+        inp.addEventListener('input', () => {
+          const k = inp.dataset.k;
+          itens[i][k] = (k === 'qtd' || k === 'valor') ? num(inp.value) : inp.value;
+          if (k === 'desc' && sug[inp.value] && !itens[i].valor) {
+            itens[i].valor = sug[inp.value].valor; $('[data-k=valor]', ln).value = dec(itens[i].valor);
+            if (tipos && sug[inp.value].tipo) { itens[i].tipo = sug[inp.value].tipo; $('[data-k=tipo]', ln).value = sug[inp.value].tipo; }
+          }
+          onChange && onChange(totalItens(itens));
+        });
+        if (inp.tagName === 'SELECT') inp.addEventListener('change', () => { itens[i].tipo = inp.value; onChange && onChange(totalItens(itens)); });
+      });
+    });
+    $$('[data-rm]', cont).forEach(b => b.onclick = () => { itens.splice(+b.dataset.rm, 1); pintar(); onChange && onChange(totalItens(itens)); });
+    $('[data-add]', cont).onclick = () => { itens.push({ tipo: tipos ? tipos[0] : undefined, desc: '', qtd: 1, valor: 0 }); pintar(); const ins = $$('[data-k=desc]', cont); ins[ins.length - 1]?.focus(); };
+  };
+  pintar();
+}
+function tabelaItens(itens, tipos) {
+  return `<table class="t"><tr>${tipos ? '<th>Tipo</th>' : ''}<th>Descrição</th><th class="n">Qtd</th><th class="n">Valor</th><th class="n">Subtotal</th></tr>${(itens || []).filter(i => i.desc || i.valor).map(it => `<tr>${tipos ? `<td>${h(it.tipo || '')}</td>` : ''}<td>${h(it.desc)}</td><td class="n">${h(it.qtd ?? 1)}</td><td class="n">${money(it.valor)}</td><td class="n">${money(num(it.qtd || 1) * num(it.valor))}</td></tr>`).join('') || `<tr><td colspan="5" class="mut">Sem itens</td></tr>`}</table>`;
+}
+function textoItensWa(itens, tipos) {
+  const linha = it => `• ${it.desc}${num(it.qtd || 1) !== 1 ? ` (${it.qtd}x)` : ''} — ${money(num(it.qtd || 1) * num(it.valor))}`;
+  const val = (itens || []).filter(i => i.desc);
+  if (!tipos) return val.map(linha).join('\n');
+  return tipos.map(t => { const l = val.filter(i => (i.tipo || tipos[0]) === t); return l.length ? `*${t}s*\n${l.map(linha).join('\n')}` : ''; }).filter(Boolean).join('\n\n');
+}
+function chipStatus(st, cores) { return `<span class="chip ${cores[st] || 'cz'}">${h(st)}</span>`; }
+function campoCliente(id) {
+  const c = porId('clientes', id);
+  return `<label class="f"><span>Cliente *</span><div class="row"><div class="grow" id="cliNome" style="padding:10px 11px;border:1px solid var(--bd);border-radius:10px;background:#fafbfc">${c ? `<b>${h(c.nome)}</b> <small class="mut">${h(fmtTel(c.telefone))}</small>` : '<span class="mut">Nenhum cliente escolhido</span>'}</div><button type="button" class="btn" id="cliBtn">${c ? 'Trocar' : 'Escolher'}</button></div></label>`;
+}
+function modalPagamento(titulo, valorPadrao, cb, { textoExtra = '' } = {}) {
+  modal(titulo, `<form id="fp"><div class="grid g2">${campo('Valor recebido (R$)', 'valor', dec(valorPadrao), 'text', 'inputmode="decimal"')}${campo('Data', 'data', hojeISO(), 'date')}</div>${selectCampo('Forma de pagamento', 'forma', FORMAS)}${textoExtra}</form><p class="hint">O valor entra automaticamente no Caixa.</p>`, {
+    botoes: [{ texto: 'Cancelar' }, { texto: '✔ Confirmar pagamento', classe: 'ok', acao: () => { const d = lerForm($('#fp')); d.valor = num(d.valor); if (d.valor <= 0) { toast('Informe o valor', 'erro'); return false; } cb(d); } }]
+  });
+}
+
+APP.registrar();
+iniciar();
+if('serviceWorker' in navigator && location.protocol.startsWith('http')){navigator.serviceWorker.register('sw.js').catch(function(){});}
+</script>
+</body>
+</html>
