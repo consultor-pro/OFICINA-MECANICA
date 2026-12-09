@@ -813,10 +813,38 @@ function lancarOS(itens, desconto, base) {
   return [lancarCaixa(Object.assign({}, base, { valor: vSv, categoria: 'Serviços', descricao: base.descricao + ' — serviços' })), lancarCaixa(Object.assign({}, base, { valor: vPc, categoria: 'Peças', descricao: base.descricao + ' — peças' }))];
 }
 function removerLancamentoRef(ref) { S.caixa.filter(l => l.ref === ref).forEach(l => remover('caixa', l.id)); }
+function categoriasPadrao(tipo) { return tipo === 'saida' ? (APP.categoriasSaida || ['Fornecedores', 'Aluguel', 'Energia/Água', 'Internet/Telefone', 'Salários', 'Impostos', 'Outros']) : (APP.categoriasEntrada || ['Vendas', 'Serviços', 'Outros']); }
 function categoriasCaixa(tipo) {
-  const base = tipo === 'saida' ? (APP.categoriasSaida || ['Fornecedores', 'Aluguel', 'Energia/Água', 'Internet/Telefone', 'Salários', 'Impostos', 'Outros']) : (APP.categoriasEntrada || ['Vendas', 'Serviços', 'Outros']);
-  const usadas = S.caixa.filter(l => l.tipo === tipo).map(l => l.categoria).filter(Boolean);
-  return [...new Set([...base, ...usadas])];
+  const k = 'cat_' + tipo;
+  if (!Array.isArray(S.config[k])) { // primeira vez: padrão + as que já foram usadas
+    const usadas = S.caixa.filter(l => l.tipo === tipo).map(l => l.categoria).filter(Boolean);
+    S.config[k] = [...new Set([...categoriasPadrao(tipo), ...usadas])]; salvar();
+  }
+  return S.config[k];
+}
+function addCategoria(tipo, nome) { nome = String(nome || '').trim(); if (!nome) return; const l = categoriasCaixa(tipo); if (!l.some(x => norm(x) === norm(nome))) { l.push(nome); salvar(); } return nome; }
+function gerenciarCategorias(volta) {
+  const bloco = (tipo, tit) => `<div class="card" style="margin-bottom:10px"><h3>${tit}</h3><div class="list">${categoriasCaixa(tipo).map((n, i) => `<div class="it" style="cursor:default;padding:8px 10px"><div class="m"><b>${h(n)}</b><small>${S.caixa.filter(l => l.tipo === tipo && l.categoria === n).length} lançamento(s)</small></div><button class="btn sm" data-ren="${tipo}|${i}">✏️</button><button class="btn sm err" data-del="${tipo}|${i}">🗑️</button></div>`).join('') || '<p class="mut">Nenhum título.</p>'}</div>
+    <div class="row" style="margin-top:6px"><input class="i grow" id="nv_${tipo}" placeholder="Novo título de ${tipo === 'saida' ? 'saída' : 'entrada'}"><button class="btn p sm" data-add="${tipo}">+ Adicionar</button></div></div>`;
+  const m = modal('🏷️ Títulos de entrada e saída', `<p class="hint">Cadastre os nomes que aparecem ao lançar no caixa (ex.: Venda de peças, Pneus, Aluguel, Salário do ajudante).</p>${bloco('entrada', '➕ Entradas')}${bloco('saida', '➖ Saídas')}`, {
+    botoes: [{ texto: 'Pronto', classe: 'p', acao: () => { render(); volta && volta(); } }],
+    onMount: (el, fechar) => {
+      const reabrir = () => { fechar(); gerenciarCategorias(volta); };
+      $$('[data-add]', el).forEach(b => b.onclick = () => { const t = b.dataset.add, v = $('#nv_' + t, el).value; if (!v.trim()) { toast('Digite o nome', 'erro'); return; } addCategoria(t, v); reabrir(); });
+      $$('[data-ren]', el).forEach(b => b.onclick = () => {
+        const [t, i] = b.dataset.ren.split('|'); const l = categoriasCaixa(t); const antigo = l[+i];
+        const novo = prompt('Novo nome para "' + antigo + '":', antigo); if (!novo || !novo.trim() || novo.trim() === antigo) return;
+        l[+i] = novo.trim(); S.caixa.forEach(x => { if (x.tipo === t && x.categoria === antigo) { x.categoria = novo.trim(); x.atualizado = agora(); } }); salvar(); toast('Título renomeado (lançamentos antigos atualizados)', 'ok'); reabrir();
+      });
+      $$('[data-del]', el).forEach(b => b.onclick = () => {
+        const [t, i] = b.dataset.del.split('|'); const l = categoriasCaixa(t);
+        if (l.length <= 1) { toast('Deixe pelo menos um título', 'erro'); return; }
+        if (!confirm(`Remover "${l[+i]}" da lista? Os lançamentos antigos continuam com esse nome.`)) return;
+        l.splice(+i, 1); salvar(); reabrir();
+      });
+    }
+  });
+  return m;
 }
 function formLancamento(l, tipo) {
   l = l ? Object.assign({}, l) : { tipo, data: hojeISO(), forma: 'Dinheiro' };
@@ -824,16 +852,16 @@ function formLancamento(l, tipo) {
   modal(l.id ? 'Editar lançamento' : (l.tipo === 'saida' ? '➖ Nova saída' : '➕ Nova entrada'), `<form id="fl">
     <div class="grid g2">${campo('Valor (R$) *', 'valor', l.valor ? dec(l.valor) : '', 'text', 'inputmode="decimal" placeholder="0,00"')}${campo('Data', 'data', l.data, 'date')}</div>
     ${campo('Descrição', 'descricao', l.descricao, 'text', 'placeholder="Ex.: venda balcão, conta de luz..."')}
-    <div class="grid g2"><label class="f"><span>Categoria</span><select class="i" name="categoria" id="selCat">${[...new Set([...(l.categoria ? [l.categoria] : []), ...cats])].map(c => `<option${c === (l.categoria || cats[0]) ? ' selected' : ''}>${h(c)}</option>`).join('')}<option value="__nova">+ Nova categoria…</option></select></label>${selectCampo('Forma de pagamento', 'forma', [...FORMAS, 'Outro'], l.forma)}</div>
-    <div id="novaCatBox" style="display:none">${campo('Nome da nova categoria', 'novaCategoria', '', 'text', 'placeholder="Ex.: Venda de pneus"')}</div>
+    <div class="grid g2"><label class="f"><span>Título <a href="#" id="gerCat" class="hint">(gerenciar)</a></span><select class="i" name="categoria" id="selCat">${[...new Set([...(l.categoria ? [l.categoria] : []), ...cats])].map(c => `<option${c === (l.categoria || cats[0]) ? ' selected' : ''}>${h(c)}</option>`).join('')}<option value="__nova">+ Novo título…</option></select></label>${selectCampo('Forma de pagamento', 'forma', [...FORMAS, 'Outro'], l.forma)}</div>
+    <div id="novaCatBox" style="display:none">${campo('Nome do novo título', 'novaCategoria', '', 'text', 'placeholder="Ex.: Venda de pneus"')}</div>
     ${l.ref ? '<p class="hint">⚠️ Lançamento gerado automaticamente por um atendimento/ordem.</p>' : ''}</form>`, {
-    onMount: el => { $('#selCat', el).onchange = e => { $('#novaCatBox', el).style.display = e.target.value === '__nova' ? '' : 'none'; if (e.target.value === '__nova') $('[name=novaCategoria]', el).focus(); }; },
+    onMount: (el, fechar) => { $('#gerCat', el).onclick = ev => { ev.preventDefault(); fechar(); gerenciarCategorias(() => formLancamento(l, l.tipo)); }; $('#selCat', el).onchange = e => { $('#novaCatBox', el).style.display = e.target.value === '__nova' ? '' : 'none'; if (e.target.value === '__nova') $('[name=novaCategoria]', el).focus(); }; },
     botoes: [
       ...(l.id ? [{ texto: '🗑️ Excluir', classe: 'err', acao: () => confirmar('Excluir este lançamento?', () => { remover('caixa', l.id); render(); }) }] : []),
       { texto: 'Cancelar' },
       { texto: 'Salvar', classe: 'p', acao: () => {
         const d = lerForm($('#fl')); d.valor = num(d.valor);
-        if (d.categoria === '__nova') { if (!d.novaCategoria) { toast('Digite o nome da nova categoria', 'erro'); return false; } d.categoria = d.novaCategoria; }
+        if (d.categoria === '__nova') { if (!d.novaCategoria) { toast('Digite o nome do novo título', 'erro'); return false; } d.categoria = addCategoria(l.tipo, d.novaCategoria); }
         delete d.novaCategoria;
         if (d.valor <= 0) { toast('Informe um valor', 'erro'); return false; }
         upsert('caixa', Object.assign(l, d)); toast('Lançamento salvo', 'ok'); render();
@@ -864,10 +892,11 @@ view({
     ${tipoP === 'per' ? `<div class="card row"><input type="date" class="i grow" id="pi" value="${ini}"><span>até</span><input type="date" class="i grow" id="pf" value="${fim}"><button class="btn p" id="pa">Ver</button></div>` : ''}
     <div class="grid g3" style="margin-bottom:12px"><div class="stat"><small>Entradas</small><b class="pos">${money(t.e)}</b></div><div class="stat"><small>Saídas</small><b class="neg">${money(t.s)}</b></div><div class="stat"><small>Saldo</small><b class="${t.saldo >= 0 ? 'pos' : 'neg'}">${money(t.saldo)}</b></div></div>
     ${Object.keys(porForma).length ? `<div class="card"><div class="row">${Object.entries(porForma).map(([f, v]) => `<span class="chip">${h(f)}: ${money(v)}</span>`).join('')}</div></div>` : ''}
-    <div class="row" style="margin-bottom:10px"><button class="btn ok" id="ne">➕ Entrada</button><button class="btn err" id="ns">➖ Saída</button><button class="btn sm" id="ex" style="margin-left:auto">⬇️ Excel</button></div>
+    <div class="row" style="margin-bottom:10px"><button class="btn ok" id="ne">➕ Entrada</button><button class="btn err" id="ns">➖ Saída</button><button class="btn sm" id="gc" style="margin-left:auto">🏷️ Títulos</button><button class="btn sm" id="ex">⬇️ Excel</button></div>
     <div class="list">${lista.map(l => `<div class="it" data-id="${l.id}"><div class="av" style="background:${l.tipo === 'entrada' ? 'var(--ok)' : 'var(--err)'}">${l.tipo === 'entrada' ? '+' : '−'}</div><div class="m"><b>${h(l.descricao || l.categoria)}</b><small>${fmtData(l.data)} · ${h(l.categoria || '')} · ${h(l.forma || '')}</small></div><b class="${l.tipo === 'entrada' ? 'pos' : 'neg'}">${money(l.valor)}</b></div>`).join('') || '<div class="empty">Nenhum lançamento no período.</div>'}</div>`;
     $$('[data-p]', el).forEach(b => b.onclick = () => ir('caixa', { per: b.dataset.p }));
     if ($('#pa')) $('#pa').onclick = () => ir('caixa', { per: 'per', ini: $('#pi').value, fim: $('#pf').value });
+    $('#gc').onclick = () => gerenciarCategorias();
     $('#ne').onclick = () => formLancamento(null, 'entrada');
     $('#ns').onclick = () => formLancamento(null, 'saida');
     $$('[data-id]', el).forEach(it => it.onclick = () => formLancamento(porId('caixa', it.dataset.id)));
