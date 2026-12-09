@@ -1035,13 +1035,32 @@ function baixarBackup() {
   baixar(new Blob([JSON.stringify(pacoteBackup())], { type: 'application/json' }), nomeBackup());
   marcarBackup(); toast('Backup salvo no aparelho ✔', 'ok'); setTimeout(render, 300);
 }
-function podeCompartilhar() {
-  try { return !!(navigator.canShare && navigator.canShare({ files: [new File(['x'], 't.json', { type: 'application/json' })] })); } catch (e) { return false; }
+function arquivoCompartilhavel(conteudo, nome) {
+  // Celulares Android não aceitam compartilhar .json; nesse caso vai como .txt (o sistema importa os dois).
+  if (!navigator.canShare) return null;
+  const tentativas = [new File([conteudo], nome, { type: 'application/json' }), new File([conteudo], nome.replace(/\.json$/, '.txt'), { type: 'text/plain' })];
+  for (const f of tentativas) { try { if (navigator.canShare({ files: [f] })) return f; } catch (e) { } }
+  return null;
 }
+function podeCompartilhar() { return !!arquivoCompartilhavel('x', 't.json'); }
 async function compartilharBackup() {
-  const file = new File([JSON.stringify(pacoteBackup())], nomeBackup(), { type: 'application/json' });
-  try { await navigator.share({ files: [file], title: 'Backup ' + S.config.nome, text: `Backup do sistema ${APP.titulo} — ${S.config.nome} (${fmtDataHora(agora())})` }); marcarBackup(); toast('Backup enviado ✔', 'ok'); render(); }
-  catch (e) { if (e.name !== 'AbortError') { toast('Não deu para compartilhar; baixando o arquivo.', 'erro'); baixarBackup(); } }
+  const conteudo = JSON.stringify(pacoteBackup()), nome = nomeBackup(), texto = `Backup do sistema ${APP.titulo} — ${S.config.nome} (${fmtDataHora(agora())})`;
+  const file = arquivoCompartilhavel(conteudo, nome);
+  if (file) {
+    try { await navigator.share({ files: [file], title: 'Backup ' + S.config.nome, text: texto }); marcarBackup(); toast('Backup enviado ✔', 'ok'); render(); return; }
+    catch (e) { if (e.name === 'AbortError') return; }
+  }
+  // Computador (ou aparelho sem compartilhamento): baixa o arquivo e abre o WhatsApp/e-mail para anexar.
+  baixar(new Blob([conteudo], { type: 'application/json' }), nome); marcarBackup();
+  const msg = `${texto}. Arquivo em anexo: ${nome}`;
+  modal('📤 Enviar backup', `<p>O arquivo <b>${h(nome)}</b> foi baixado neste aparelho (pasta <b>Downloads</b>).</p>
+    <p>Escolha por onde enviar. A conversa ou o e-mail abre com a mensagem pronta; é só <b>anexar o arquivo</b> (📎 no WhatsApp ou "Anexar" no e-mail) e enviar.</p>
+    <p class="hint">Dica: envie para você mesmo (o seu próprio número ou e-mail) para ter o backup sempre guardado.</p>`, {
+    botoes: [{ texto: 'Fechar' },
+      { texto: '✉️ E-mail', classe: 'p', manter: true, acao: () => { location.href = `mailto:?subject=${encodeURIComponent('Backup ' + S.config.nome + ' — ' + fmtData(hojeISO()))}&body=${encodeURIComponent(msg)}`; } },
+      { texto: '💬 WhatsApp', classe: 'wa', manter: true, acao: () => window.open(linkWa(S.config.telefone || '', msg), '_blank') }]
+  });
+  render();
 }
 function contagem(est) { return colecoes().map(c => [APP.nomesColecoes?.[c] || ({ clientes: 'Clientes', caixa: 'Lançamentos de caixa' }[c]) || c, (est[c] || []).length]); }
 function importarArquivo(file) {
@@ -1079,7 +1098,7 @@ function blocoBackup() {
   return `<div class="card" id="bkp"><h3>💾 Backup e importação</h3>
   <p class="hint">Os dados ficam guardados neste aparelho. Faça backup com frequência e guarde o arquivo (no WhatsApp, e-mail ou Google Drive). Para usar em outro celular ou computador, abra o sistema lá e toque em <b>Importar backup</b>.</p>
   <p>Último backup: <b>${ub ? fmtDataHora(ub) : 'nunca feito'}</b></p>
-  <div class="row"><button class="btn p" id="bk1">⬇️ Baixar backup</button>${podeCompartilhar() ? '<button class="btn wa" id="bk2">📤 Enviar backup (WhatsApp/e-mail)</button>' : ''}<button class="btn" id="bk3">📂 Importar backup</button><input type="file" id="bkf" accept=".json,application/json" hidden></div></div>`;
+  <div class="row"><button class="btn p" id="bk1">⬇️ Baixar backup</button><button class="btn wa" id="bk2">📤 Enviar backup (WhatsApp/e-mail)</button><button class="btn" id="bk3">📂 Importar backup</button><input type="file" id="bkf" accept=".json,.txt,application/json,text/plain" hidden></div></div>`;
 }
 function ligarBackup(el) {
   $('#bk1', el).onclick = baixarBackup;
@@ -1145,7 +1164,7 @@ view({
     ${hoje.length ? `<div class="card"><h3>🎂 Aniversariantes de hoje</h3><div class="list">${hoje.map(a => linhaAniv(a, false)).join('')}</div></div>` : ''}
     <div class="card"><div class="row sp"><h3 style="margin:0">💰 Caixa de hoje</h3>${desbloqueado() ? '<button class="btn sm" id="goCx">Abrir caixa</button>' : '<button class="btn sm" id="goCx">🔒 Ver</button>'}</div>
     ${desbloqueado() ? `<div class="grid g3" style="margin-top:10px"><div class="stat"><small>Entradas</small><b class="pos">${money(t.e)}</b></div><div class="stat"><small>Saídas</small><b class="neg">${money(t.s)}</b></div><div class="stat"><small>Saldo</small><b>${money(t.saldo)}</b></div></div>` : '<p class="hint">Protegido por PIN.</p>'}</div>`;
-    if ($('#bkNow')) $('#bkNow').onclick = () => { if (podeCompartilhar()) modal('Fazer backup', '<p>Como prefere guardar?</p>', { botoes: [{ texto: '⬇️ Baixar no aparelho', classe: 'p', acao: baixarBackup }, { texto: '📤 Enviar (WhatsApp/e-mail)', classe: 'wa', acao: compartilharBackup }] }); else baixarBackup(); };
+    if ($('#bkNow')) $('#bkNow').onclick = () => { modal('Fazer backup', '<p>Como prefere guardar?</p>', { botoes: [{ texto: '⬇️ Baixar no aparelho', classe: 'p', acao: baixarBackup }, { texto: '📤 Enviar (WhatsApp/e-mail)', classe: 'wa', acao: compartilharBackup }] }); };
     if ($('#goCfg')) $('#goCfg').onclick = () => ir('config');
     $('#goCx').onclick = () => ir('caixa');
     ligarParabens(el);
