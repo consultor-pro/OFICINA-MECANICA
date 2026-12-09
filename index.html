@@ -266,6 +266,16 @@ function textoOrcamento(o) {
   const c = porId('clientes', o.clienteId), v = porId('veiculos', o.veiculoId);
   return `*${o.status === 'Orçamento' ? 'ORÇAMENTO' : 'ORDEM DE SERVIÇO'} Nº ${o.numero}*\n${S.config.nome}\n\nCliente: ${c?.nome || ''}\nPlaca: ${v ? placaFmt(v.placa) : ''}\nVeículo: ${modeloVeiculo(v)}${v?.ano ? ' ' + v.ano : ''}${o.km ? `\nKm: ${o.km}` : ''}\n${o.relato ? `Relato: ${o.relato}\n` : ''}\n${textoItensWa(o.itens, TIPOS_OF)}\n\n${num(o.desconto) ? `Desconto: -${money(o.desconto)}\n` : ''}*TOTAL: ${money(totalOS(o))}*\n${o.previsao ? `Previsão: ${fmtData(o.previsao)}\n` : ''}${o.garantia ? `Garantia: ${o.garantia}\n` : ''}${o.status === 'Orçamento' ? '\nPodemos seguir com o serviço? Responda *APROVADO* para autorizar. 👍' : ''}`;
 }
+function enviarPdfOS(o) {
+  const c = porId('clientes', o.clienteId), v = porId('veiculos', o.veiculoId); const orc = o.status === 'Orçamento';
+  enviarPdf({
+    titulo: orc ? 'ORÇAMENTO' : 'ORDEM DE SERVIÇO', sub: `Nº ${o.numero}  ·  ${fmtData(isoDe(o.criado))}`,
+    dados: [['Cliente', c?.nome], ['WhatsApp', fmtTel(c?.telefone)], ['Placa', v ? placaFmt(v.placa) : ''], ['Veículo', modeloVeiculo(v)], ['Ano / cor', [v?.ano, v?.cor].filter(Boolean).join(' · ')], ['Km', o.km]],
+    relato: o.relato, itens: (o.itens || []).filter(i => i.desc || num(i.valor)), desconto: o.desconto, total: totalOS(o),
+    extras: [['Previsão de entrega', fmtData(o.previsao)], ['Garantia', o.garantia], ['Próxima revisão', [fmtData(o.proxRevisao), o.proxRevisaoKm ? o.proxRevisaoKm + ' km' : ''].filter(Boolean).join(' ou ')]],
+    aviso: orc ? 'Para aprovar este orçamento, responda APROVADO pelo WhatsApp. Valores válidos por 7 dias.' : ''
+  }, `${orc ? 'Orcamento' : 'OS'}-${o.numero}-${slug(c?.nome)}.pdf`, c?.telefone, `Olá, ${primeiroNome(c?.nome)}! Segue ${orc ? 'o orçamento' : 'a ordem de serviço'} nº ${o.numero} do seu ${modeloVeiculo(v)} em PDF. Total: ${money(totalOS(o))}.${orc ? ' Para aprovar, é só responder APROVADO. 👍' : ''}`);
+}
 function imprimirOS(o) {
   const c = porId('clientes', o.clienteId), v = porId('veiculos', o.veiculoId);
   imprimir(`${cabecalhoDoc(o.status === 'Orçamento' ? 'ORÇAMENTO' : 'ORDEM DE SERVIÇO', 'Nº ' + o.numero + ' · ' + fmtData(isoDe(o.criado)))}
@@ -296,7 +306,8 @@ function detalheOS(id) {
       { texto: '🖨️ Imprimir', manter: true, acao: () => imprimirOS(o) },
       { texto: '💬 WhatsApp', classe: 'wa', manter: true, acao: () => {
         modal('Enviar pelo WhatsApp', '<p>O que deseja enviar?</p>', { botoes: [
-          { texto: '🧾 Orçamento / OS completa', classe: 'wa', acao: () => abrirWa(c?.telefone, textoOrcamento(o)) },
+          { texto: '📄 Orçamento em PDF', classe: 'p', acao: () => enviarPdfOS(o) },
+          { texto: '🧾 Orçamento / OS em texto', classe: 'wa', acao: () => abrirWa(c?.telefone, textoOrcamento(o)) },
           { texto: '✅ Avisar que está pronto', classe: 'wa', acao: () => abrirWa(c?.telefone, `Olá, ${primeiroNome(c?.nome)}! Aqui é da ${S.config.nome}. ✅ Seu ${modeloVeiculo(v)} (placa ${v ? placaFmt(v.placa) : ''}) já está pronto para retirada.\nValor: *${money(totalOS(o))}*\nAté já!`) }] });
       } },
       { texto: '✏️ Editar', acao: () => formOS(o) },
@@ -892,11 +903,12 @@ view({
     ${tipoP === 'per' ? `<div class="card row"><input type="date" class="i grow" id="pi" value="${ini}"><span>até</span><input type="date" class="i grow" id="pf" value="${fim}"><button class="btn p" id="pa">Ver</button></div>` : ''}
     <div class="grid g3" style="margin-bottom:12px"><div class="stat"><small>Entradas</small><b class="pos">${money(t.e)}</b></div><div class="stat"><small>Saídas</small><b class="neg">${money(t.s)}</b></div><div class="stat"><small>Saldo</small><b class="${t.saldo >= 0 ? 'pos' : 'neg'}">${money(t.saldo)}</b></div></div>
     ${Object.keys(porForma).length ? `<div class="card"><div class="row">${Object.entries(porForma).map(([f, v]) => `<span class="chip">${h(f)}: ${money(v)}</span>`).join('')}</div></div>` : ''}
-    <div class="row" style="margin-bottom:10px"><button class="btn ok" id="ne">➕ Entrada</button><button class="btn err" id="ns">➖ Saída</button><button class="btn sm" id="gc" style="margin-left:auto">🏷️ Títulos</button><button class="btn sm" id="ex">⬇️ Excel</button></div>
+    <div class="row" style="margin-bottom:10px"><button class="btn ok" id="ne">➕ Entrada</button><button class="btn err" id="ns">➖ Saída</button><button class="btn sm" id="gc" style="margin-left:auto">🏷️ Títulos</button><button class="btn sm" id="pc">🖨️ Imprimir</button><button class="btn sm" id="ex">⬇️ Excel</button></div>
     <div class="list">${lista.map(l => `<div class="it" data-id="${l.id}"><div class="av" style="background:${l.tipo === 'entrada' ? 'var(--ok)' : 'var(--err)'}">${l.tipo === 'entrada' ? '+' : '−'}</div><div class="m"><b>${h(l.descricao || l.categoria)}</b><small>${fmtData(l.data)} · ${h(l.categoria || '')} · ${h(l.forma || '')}</small></div><b class="${l.tipo === 'entrada' ? 'pos' : 'neg'}">${money(l.valor)}</b></div>`).join('') || '<div class="empty">Nenhum lançamento no período.</div>'}</div>`;
     $$('[data-p]', el).forEach(b => b.onclick = () => ir('caixa', { per: b.dataset.p }));
     if ($('#pa')) $('#pa').onclick = () => ir('caixa', { per: 'per', ini: $('#pi').value, fim: $('#pf').value });
     $('#gc').onclick = () => gerenciarCategorias();
+    $('#pc').onclick = () => imprimirRelatorio(ini, fim, ini === fim ? `Caixa do dia ${fmtData(ini)}` : 'Relatório do caixa');
     $('#ne').onclick = () => formLancamento(null, 'entrada');
     $('#ns').onclick = () => formLancamento(null, 'saida');
     $$('[data-id]', el).forEach(it => it.onclick = () => formLancamento(porId('caixa', it.dataset.id)));
@@ -919,16 +931,98 @@ view({
     const cat = {}, catS = {}, forma = {};
     lista.forEach(l => { if (l.tipo === 'entrada') { cat[l.categoria || 'Outros'] = (cat[l.categoria || 'Outros'] || 0) + num(l.valor); forma[l.forma || 'Outro'] = (forma[l.forma || 'Outro'] || 0) + num(l.valor); } else catS[l.categoria || 'Outros'] = (catS[l.categoria || 'Outros'] || 0) + num(l.valor); });
     const novos = S.clientes.filter(c => isoDe(c.criado || 0).slice(0, 7) === mes).length;
-    el.innerHTML = `<div class="card row"><span>Mês:</span><input type="month" class="i" id="mm" value="${mes}" style="width:auto"><button class="btn sm" id="ex" style="margin-left:auto">⬇️ Excel do mês</button></div>
+    el.innerHTML = `<div class="card row"><span>Mês:</span><input type="month" class="i" id="mm" value="${mes}" style="width:auto"><button class="btn sm" id="pr" style="margin-left:auto">🖨️ Imprimir</button><button class="btn sm" id="ex">⬇️ Excel do mês</button></div>
     <div class="grid g4" style="margin-bottom:12px"><div class="stat"><small>Entradas</small><b class="pos">${money(t.e)}</b></div><div class="stat"><small>Saídas</small><b class="neg">${money(t.s)}</b></div><div class="stat"><small>Resultado</small><b class="${t.saldo >= 0 ? 'pos' : 'neg'}">${money(t.saldo)}</b></div><div class="stat"><small>Clientes novos</small><b>${novos}</b></div></div>
     <div id="relApp"></div>
     <div class="grid g2"><div class="card"><h3>Entradas por categoria</h3>${barras(cat)}</div><div class="card"><h3>Entradas por forma de pagamento</h3>${barras(forma)}</div></div>
     <div class="card"><h3>Saídas por categoria</h3>${barras(catS)}</div>`;
     if (APP.relatorio) APP.relatorio($('#relApp'), ini, fim, mes);
     $('#mm').onchange = e => ir('relatorios', { mes: e.target.value });
+    $('#pr').onclick = () => imprimirRelatorio(ini, (() => { const d = new Date(mes + '-01T12:00:00'); d.setMonth(d.getMonth() + 1); d.setDate(0); return isoDe(d); })(), `Relatório de ${MESES[+mes.slice(5) - 1]} de ${mes.slice(0, 4)}`);
     $('#ex').onclick = () => baixarCSV(`relatorio-${slug(S.config.nome)}-${mes}.csv`, [['Data', 'Tipo', 'Descrição', 'Categoria', 'Forma', 'Valor'], ...lista.sort((a, b) => a.data.localeCompare(b.data)).map(l => [fmtData(l.data), l.tipo === 'entrada' ? 'Entrada' : 'Saída', l.descricao, l.categoria, l.forma, (l.tipo === 'saida' ? '-' : '') + dec(l.valor)]), [], ['', '', '', '', 'Entradas', dec(t.e)], ['', '', '', '', 'Saídas', dec(t.s)], ['', '', '', '', 'Resultado', dec(t.saldo)]]);
   }
 });
+
+
+/* ---------- Relatório para impressão ---------- */
+const CSS_REL = `*{box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+@page{size:A4;margin:12mm}
+body{font-family:"Segoe UI",Roboto,Arial,sans-serif;color:#1d2330;margin:0;font-size:12px;line-height:1.35}
+.pg{max-width:190mm;margin:0 auto;padding:6mm 0}
+.top{display:flex;align-items:center;gap:14px;border-bottom:3px solid var(--c);padding-bottom:10px;margin-bottom:14px}
+.top img{width:58px;height:58px;object-fit:contain;border-radius:10px}
+.top .n{flex:1}.top .n b{font-size:18px;display:block}.top .n small{color:#555}
+.top .t{text-align:right}.top .t b{font-size:15px;color:var(--c);display:block}.top .t small{color:#555}
+h2{font-size:14px;margin:18px 0 8px;padding-left:8px;border-left:4px solid var(--c)}
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.kpi{border:1px solid #e3e6ea;border-radius:10px;padding:10px;background:#fafbfc}
+.kpi small{display:block;color:#666;font-size:11px}.kpi b{font-size:17px}
+.pos{color:#2b8a3e}.neg{color:#c92a2a}
+.dest{background:var(--c);color:#fff;border-color:var(--c)}.dest small{color:rgba(255,255,255,.85)}.dest b{color:#fff}
+table{width:100%;border-collapse:collapse;margin-top:4px}
+th{text-align:left;font-size:10.5px;text-transform:uppercase;letter-spacing:.3px;color:#666;border-bottom:2px solid #e3e6ea;padding:5px 6px}
+td{padding:5px 6px;border-bottom:1px solid #eef0f2;vertical-align:middle}
+td.n,th.n{text-align:right;white-space:nowrap}
+tr.tot td{font-weight:700;border-top:2px solid #1d2330;border-bottom:0}
+.bar{height:8px;background:#eef0f2;border-radius:9px;overflow:hidden;min-width:80px}.bar i{display:block;height:100%;background:var(--c);border-radius:9px}
+.bar.s i{background:#c92a2a}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.meses{display:flex;align-items:flex-end;gap:10px;height:120px;padding:6px 4px 0;border-bottom:1px solid #ccc}
+.mes{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%}
+.mes .par{display:flex;gap:3px;align-items:flex-end;height:100%}.mes .par i{display:block;width:14px;border-radius:3px 3px 0 0}
+.mes small{font-size:10px;color:#555;margin-top:3px}
+.leg{font-size:10.5px;color:#555;margin-top:6px}.leg i{display:inline-block;width:10px;height:10px;border-radius:2px;margin:0 4px -1px 10px}
+.nicho .card{border:1px solid #e3e6ea;border-radius:10px;padding:10px 12px;margin:0}.nicho h3{font-size:13px;margin:0 0 8px}
+.nicho .grid{display:grid;gap:8px}.nicho .g3{grid-template-columns:repeat(3,1fr)}.nicho .g4{grid-template-columns:repeat(4,1fr)}.nicho .g2{grid-template-columns:1fr 1fr}
+.nicho .stat{border:1px solid #eef0f2;border-radius:8px;padding:8px;background:#fafbfc}.nicho .stat small{display:block;color:#666;font-size:10.5px}.nicho .stat b{font-size:15px}
+.nicho .sep{height:1px;background:#eef0f2;margin:10px 0}.nicho .row{display:flex;justify-content:space-between;gap:8px}.nicho .hint{color:#666;font-size:11px}
+.nicho .bar{margin:2px 0 6px}
+.det td{font-size:11px;padding:3px 6px}
+.rod{margin-top:16px;padding-top:8px;border-top:1px solid #e3e6ea;font-size:10.5px;color:#777;display:flex;justify-content:space-between}
+.ass{display:flex;gap:40px;margin-top:34px}.ass div{flex:1;border-top:1px solid #1d2330;text-align:center;padding-top:4px;font-size:11px;color:#555}
+.evit{page-break-inside:avoid;break-inside:avoid}
+@media screen{body{background:#eef0f3}.pg{background:#fff;padding:12mm;margin:10px auto;box-shadow:0 2px 12px rgba(0,0,0,.12)}}`;
+function tabelaBarras(obj, total, saida) {
+  const ent = Object.entries(obj).sort((a, b) => b[1] - a[1]); const max = Math.max(1, ...ent.map(e => e[1]));
+  if (!ent.length) return '<p style="color:#777">Sem lançamentos no período.</p>';
+  return `<table><tr><th>Título</th><th class="n">Valor</th><th class="n">%</th><th style="width:34%"></th></tr>${ent.map(([k, v]) => `<tr><td>${h(k)}</td><td class="n">${money(v)}</td><td class="n">${total ? Math.round(v / total * 100) : 0}%</td><td><div class="bar${saida ? ' s' : ''}"><i style="width:${(v / max * 100).toFixed(1)}%"></i></div></td></tr>`).join('')}<tr class="tot"><td>Total</td><td class="n">${money(total)}</td><td class="n">100%</td><td></td></tr></table>`;
+}
+function htmlRelatorio(ini, fim, titulo, detalhado) {
+  const lista = S.caixa.filter(l => l.data >= ini && l.data <= fim).sort((a, b) => (a.data + (a.criado || 0)).localeCompare(b.data + (b.criado || 0)));
+  const t = totais(lista); const cat = {}, catS = {}, forma = {};
+  lista.forEach(l => { if (l.tipo === 'entrada') { cat[l.categoria || 'Outros'] = (cat[l.categoria || 'Outros'] || 0) + num(l.valor); forma[l.forma || 'Outro'] = (forma[l.forma || 'Outro'] || 0) + num(l.valor); } else catS[l.categoria || 'Outros'] = (catS[l.categoria || 'Outros'] || 0) + num(l.valor); });
+  const novos = S.clientes.filter(c => { const d = isoDe(c.criado || 0); return d >= ini && d <= fim; }).length;
+  // últimos 6 meses até o fim do período
+  const fimM = fim.slice(0, 7); const meses = [];
+  for (let i = 5; i >= 0; i--) { const d = new Date(fimM + '-15T12:00:00'); d.setMonth(d.getMonth() - i); const k = isoDe(d).slice(0, 7); const tt = totais(S.caixa.filter(l => l.data.slice(0, 7) === k)); meses.push({ k, e: tt.e, s: tt.s }); }
+  const maxM = Math.max(1, ...meses.map(m => Math.max(m.e, m.s)));
+  let nicho = '';
+  if (APP.relatorio) { const div = document.createElement('div'); try { APP.relatorio(div, ini, fim, fim.slice(0, 7)); $$('button,input,select', div).forEach(x => x.remove()); nicho = div.innerHTML; } catch (e) { nicho = ''; } }
+  const c = S.config;
+  return `<div class="pg">
+    <div class="top">${c.logo ? `<img src="${c.logo}">` : ''}<div class="n"><b>${h(c.nome)}</b><small>${[c.documento, c.endereco, fmtTel(c.telefone)].filter(Boolean).map(h).join(' · ')}</small></div><div class="t"><b>${h(titulo)}</b><small>${fmtData(ini)} a ${fmtData(fim)}</small></div></div>
+    <div class="kpis evit"><div class="kpi"><small>Entradas</small><b class="pos">${money(t.e)}</b></div><div class="kpi"><small>Saídas</small><b class="neg">${money(t.s)}</b></div><div class="kpi dest"><small>Resultado do período</small><b>${money(t.saldo)}</b></div><div class="kpi"><small>Clientes novos</small><b>${novos}</b></div></div>
+    <div class="evit"><h2>Evolução dos últimos 6 meses</h2><div class="meses">${meses.map(m => `<div class="mes"><div class="par"><i style="height:${(m.e / maxM * 100).toFixed(1)}%;background:#2b8a3e"></i><i style="height:${(m.s / maxM * 100).toFixed(1)}%;background:#c92a2a"></i></div><small>${MESES[+m.k.slice(5) - 1].slice(0, 3)}/${m.k.slice(2, 4)}</small></div>`).join('')}</div>
+      <div class="leg"><i style="background:#2b8a3e"></i>Entradas <i style="background:#c92a2a"></i>Saídas</div>
+      <table style="margin-top:6px"><tr>${meses.map(m => `<th class="n" style="font-size:9.5px">${MESES[+m.k.slice(5) - 1].slice(0, 3)}</th>`).join('')}</tr><tr>${meses.map(m => `<td class="n ${m.e - m.s >= 0 ? 'pos' : 'neg'}" style="font-size:10.5px">${money(m.e - m.s)}</td>`).join('')}</tr></table></div>
+    ${nicho ? `<div class="nicho evit"><h2>Desempenho</h2>${nicho}</div>` : ''}
+    <div class="cols"><div class="evit"><h2>Entradas por título</h2>${tabelaBarras(cat, t.e)}</div><div class="evit"><h2>Entradas por forma de pagamento</h2>${tabelaBarras(forma, t.e)}</div></div>
+    <div class="evit"><h2>Saídas por título</h2>${tabelaBarras(catS, t.s, true)}</div>
+    ${detalhado ? `<h2>Lançamentos do período (${lista.length})</h2><table class="det"><tr><th>Data</th><th>Descrição</th><th>Título</th><th>Forma</th><th class="n">Entrada</th><th class="n">Saída</th></tr>${lista.map(l => `<tr><td>${fmtData(l.data)}</td><td>${h(l.descricao || '')}</td><td>${h(l.categoria || '')}</td><td>${h(l.forma || '')}</td><td class="n pos">${l.tipo === 'entrada' ? money(l.valor) : ''}</td><td class="n neg">${l.tipo === 'saida' ? money(l.valor) : ''}</td></tr>`).join('')}<tr class="tot"><td colspan="4">Totais</td><td class="n">${money(t.e)}</td><td class="n">${money(t.s)}</td></tr></table>` : ''}
+    <div class="ass evit"><div>Responsável</div><div>Conferido por</div></div>
+    <div class="rod"><span>${h(APP.titulo)} · ${h(c.nome)}</span><span>Gerado em ${fmtDataHora(agora())}</span></div></div>`;
+}
+function abrirImpressao(titulo, corpo) {
+  const w = window.open('', '_blank');
+  if (!w) { toast('Permita janelas pop-up para imprimir', 'erro'); return; }
+  w.document.write(`<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>${h(titulo)} — ${h(S.config.nome)}</title><style>:root{--c:${S.config.cor || APP.corPadrao}}${CSS_REL}</style></head><body>${corpo}<script>window.onload=function(){setTimeout(function(){window.print()},350)}<\/script></body></html>`);
+  w.document.close();
+}
+function imprimirRelatorio(ini, fim, titulo) {
+  modal('🖨️ Imprimir relatório', `<p>${h(titulo)} · ${fmtData(ini)} a ${fmtData(fim)}</p><label class="row" style="padding:8px 0"><input type="radio" name="tp" value="r" checked> <span><b>Resumo</b><br><small class="mut">Totais, gráfico dos 6 meses, desempenho e títulos (1 a 2 páginas)</small></span></label><label class="row" style="padding:8px 0"><input type="radio" name="tp" value="d"> <span><b>Resumo + todos os lançamentos</b><br><small class="mut">Inclui a lista completa de entradas e saídas do período</small></span></label><p class="hint">Na janela de impressão, escolha a impressora ou "Salvar como PDF".</p>`, {
+    botoes: [{ texto: 'Cancelar' }, { texto: '🖨️ Imprimir', classe: 'p', acao: (f, m) => abrirImpressao(titulo, htmlRelatorio(ini, fim, titulo, $('[name=tp]:checked', m).value === 'd')) }]
+  });
+}
 
 /* ---------- Backup e importação ---------- */
 function pacoteBackup() {
@@ -1223,6 +1317,88 @@ function campoCliente(id) {
 function modalPagamento(titulo, valorPadrao, cb, { textoExtra = '' } = {}) {
   modal(titulo, `<form id="fp"><div class="grid g2">${campo('Valor recebido (R$)', 'valor', dec(valorPadrao), 'text', 'inputmode="decimal"')}${campo('Data', 'data', hojeISO(), 'date')}</div>${selectCampo('Forma de pagamento', 'forma', FORMAS)}${textoExtra}</form><p class="hint">O valor entra automaticamente no Caixa.</p>`, {
     botoes: [{ texto: 'Cancelar' }, { texto: '✔ Confirmar pagamento', classe: 'ok', acao: () => { const d = lerForm($('#fp')); d.valor = num(d.valor); if (d.valor <= 0) { toast('Informe o valor', 'erro'); return false; } cb(d); } }]
+  });
+}
+
+/* ===== Documento em PDF (orçamento/OS) gerado no próprio aparelho, sem internet ===== */
+function carregarImg(src) { return new Promise(ok => { if (!src) return ok(null); const i = new Image(); i.onload = () => ok(i); i.onerror = () => ok(null); i.src = src; }); }
+function quebrarTexto(ctx, txt, larg) {
+  const out = []; String(txt || '').split('\n').forEach(par => { let linha = ''; par.split(' ').forEach(p => { const t = linha ? linha + ' ' + p : p; if (ctx.measureText(t).width > larg && linha) { out.push(linha); linha = p; } else linha = t; }); out.push(linha); });
+  return out;
+}
+async function desenharDocumento(d) {
+  const W = 1240, M = 70, F = '"Segoe UI",Roboto,Arial,sans-serif', cor = S.config.cor || APP.corPadrao;
+  const cv = document.createElement('canvas'); cv.width = W; cv.height = 7000; const x = cv.getContext('2d');
+  x.fillStyle = '#fff'; x.fillRect(0, 0, W, cv.height); x.textBaseline = 'top';
+  const rr = (X, Y, w, hh, r, fill) => { x.beginPath(); x.moveTo(X + r, Y); x.arcTo(X + w, Y, X + w, Y + hh, r); x.arcTo(X + w, Y + hh, X, Y + hh, r); x.arcTo(X, Y + hh, X, Y, r); x.arcTo(X, Y, X + w, Y, r); x.closePath(); x.fillStyle = fill; x.fill(); };
+  const txt = (t, X, Y, tam, peso = 400, c = '#1d2330', al = 'left') => { x.font = `${peso} ${tam}px ${F}`; x.fillStyle = c; x.textAlign = al; x.fillText(t, X, Y); };
+  // cabeçalho
+  x.fillStyle = cor; x.fillRect(0, 0, W, 170);
+  const logo = await carregarImg(S.config.logo); let tx = M;
+  if (logo) { rr(M, 30, 110, 110, 18, '#fff'); const k = Math.min(96 / logo.width, 96 / logo.height); x.drawImage(logo, M + 55 - logo.width * k / 2, 85 - logo.height * k / 2, logo.width * k, logo.height * k); tx = M + 135; }
+  txt(S.config.nome, tx, 44, 38, 700, '#fff');
+  txt([fmtTel(S.config.telefone), S.config.endereco, S.config.documento].filter(Boolean).join('  ·  '), tx, 98, 20, 400, 'rgba(255,255,255,.9)');
+  txt(d.titulo, W - M, 40, 36, 800, '#fff', 'right'); txt(d.sub, W - M, 92, 22, 500, 'rgba(255,255,255,.95)', 'right');
+  let y = 210;
+  // dados
+  const pares = d.dados.filter(p => p[1]); const linhas = Math.ceil(pares.length / 2); const hBox = linhas * 70 + 30;
+  rr(M, y, W - 2 * M, hBox, 16, '#f5f6f8');
+  pares.forEach((p, i) => { const col = i % 2, lin = Math.floor(i / 2); const X = M + 30 + col * ((W - 2 * M) / 2); const Y = y + 22 + lin * 70; txt(p[0].toUpperCase(), X, Y, 17, 600, '#6b7280'); x.font = `700 24px ${F}`; let v = String(p[1]); while (x.measureText(v).width > (W - 2 * M) / 2 - 50 && v.length > 4) v = v.slice(0, -2); txt(v === String(p[1]) ? v : v + '…', X, Y + 24, 24, 700); });
+  y += hBox + 34;
+  if (d.relato) { x.font = `400 22px ${F}`; const ls = quebrarTexto(x, d.relato, W - 2 * M - 170); txt('RELATO', M, y + 2, 17, 600, '#6b7280'); ls.forEach((l, i) => txt(l, M + 150, y + i * 30, 22)); y += ls.length * 30 + 24; }
+  // tabela
+  const cols = [M + 16, M + 170, W - M - 380, W - M - 210, W - M - 16];
+  rr(M, y, W - 2 * M, 50, 10, cor); [['TIPO', 0, 'left'], ['DESCRIÇÃO', 1, 'left'], ['QTD', 2, 'right'], ['VALOR UN.', 3, 'right'], ['SUBTOTAL', 4, 'right']].forEach(([t, i, al]) => txt(t, cols[i] + (al === 'right' && i < 4 ? 70 : 0), y + 15, 18, 700, '#fff', al));
+  y += 58;
+  d.itens.forEach((it, k) => {
+    x.font = `400 22px ${F}`; const ls = quebrarTexto(x, it.desc, cols[2] - cols[1] - 40); const hh = Math.max(56, ls.length * 30 + 24);
+    if (k % 2) { x.fillStyle = '#f8f9fa'; x.fillRect(M, y, W - 2 * M, hh); }
+    txt(it.tipo || '', cols[0], y + 14, 20, 600, '#6b7280'); ls.forEach((l, i) => txt(l, cols[1], y + 14 + i * 30, 22));
+    txt(String(it.qtd ?? 1).replace('.', ','), cols[2] + 70, y + 14, 22, 400, '#1d2330', 'right'); txt(money(it.valor), cols[3] + 70, y + 14, 22, 400, '#1d2330', 'right'); txt(money(num(it.qtd || 1) * num(it.valor)), cols[4], y + 14, 22, 700, '#1d2330', 'right');
+    y += hh; x.fillStyle = '#e9ecef'; x.fillRect(M, y - 1, W - 2 * M, 1);
+  });
+  y += 20;
+  // totais
+  const sub = totalItens(d.itens);
+  if (num(d.desconto)) { txt('Subtotal', W - M - 300, y, 22, 400, '#6b7280'); txt(money(sub), W - M - 16, y, 22, 400, '#1d2330', 'right'); y += 34; txt('Desconto', W - M - 300, y, 22, 400, '#6b7280'); txt('- ' + money(d.desconto), W - M - 16, y, 22, 400, '#c92a2a', 'right'); y += 40; }
+  if (num(d.pago)) { txt('Já pago (sinal)', W - M - 300, y, 22, 400, '#6b7280'); txt('- ' + money(d.pago), W - M - 16, y, 22, 400, '#2b8a3e', 'right'); y += 40; }
+  rr(W - M - 420, y, 420, 76, 14, cor); txt('TOTAL', W - M - 395, y + 24, 24, 700, '#fff'); txt(money(d.total), W - M - 22, y + 18, 36, 800, '#fff', 'right'); y += 110;
+  // extras
+  (d.extras || []).filter(p => p[1]).forEach(p => { txt(p[0], M, y, 20, 600, '#6b7280'); x.font = `400 22px ${F}`; const ls = quebrarTexto(x, p[1], W - 2 * M - 260); ls.forEach((l, i) => txt(l, M + 250, y + i * 30, 22)); y += ls.length * 30 + 14; });
+  if (d.aviso) { y += 14; x.font = `600 22px ${F}`; const ls = quebrarTexto(x, d.aviso, W - 2 * M - 60); rr(M, y, W - 2 * M, ls.length * 32 + 34, 14, '#fff4e0'); ls.forEach((l, i) => txt(l, M + 30, y + 17 + i * 32, 22, 600, '#8a4b00')); y += ls.length * 32 + 60; }
+  y += 30; x.fillStyle = '#e9ecef'; x.fillRect(M, y, W - 2 * M, 2); y += 18;
+  txt(S.config.rodape || '', W / 2, y, 20, 500, '#6b7280', 'center'); y += 34;
+  txt('Documento sem valor fiscal · gerado em ' + fmtDataHora(agora()), W / 2, y, 16, 400, '#9aa1a9', 'center'); y += 50;
+  const alt = Math.max(y, Math.round(W * 1.414));
+  const out = document.createElement('canvas'); out.width = W; out.height = alt; const o = out.getContext('2d'); o.fillStyle = '#fff'; o.fillRect(0, 0, W, alt); o.drawImage(cv, 0, 0);
+  return out;
+}
+function pdfDeCanvas(cv) {
+  const dataUrl = cv.toDataURL('image/jpeg', 0.9); const jpg = b64bytes(dataUrl.split(',')[1]);
+  const Wp = 595.28, Hp = +(Wp * cv.height / cv.width).toFixed(2); const enc = new TextEncoder(); const partes = []; const offs = []; let pos = 0;
+  const add = p => { const b = typeof p === 'string' ? enc.encode(p) : p; partes.push(b); pos += b.length; };
+  const obj = (n, corpo) => { offs[n] = pos; add(`${n} 0 obj\n`); corpo(); add('\nendobj\n'); };
+  add('%PDF-1.4\n%\xE2\xE3\xCF\xD3\n');
+  obj(1, () => add('<< /Type /Catalog /Pages 2 0 R >>'));
+  obj(2, () => add('<< /Type /Pages /Kids [3 0 R] /Count 1 >>'));
+  obj(3, () => add(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${Wp} ${Hp}] /Resources << /XObject << /Im0 4 0 R >> >> /Contents 5 0 R >>`));
+  obj(4, () => { add(`<< /Type /XObject /Subtype /Image /Width ${cv.width} /Height ${cv.height} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${jpg.length} >>\nstream\n`); add(jpg); add('\nendstream'); });
+  const cont = `q ${Wp} 0 0 ${Hp} 0 0 cm /Im0 Do Q`;
+  obj(5, () => add(`<< /Length ${cont.length} >>\nstream\n${cont}\nendstream`));
+  const xref = pos; add(`xref\n0 6\n0000000000 65535 f \n${[1, 2, 3, 4, 5].map(n => String(offs[n]).padStart(10, '0') + ' 00000 n \n').join('')}trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF`);
+  return new Blob(partes, { type: 'application/pdf' });
+}
+async function enviarPdf(doc, nomeArq, tel, texto) {
+  toast('Gerando PDF…');
+  const blob = pdfDeCanvas(await desenharDocumento(doc));
+  const file = new File([blob], nomeArq, { type: 'application/pdf' });
+  let compartilhou = false;
+  try { if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], text: texto, title: doc.titulo }); compartilhou = true; } }
+  catch (e) { if (e.name === 'AbortError') return; }
+  if (compartilhou) return;
+  baixar(blob, nomeArq);
+  modal('📄 PDF pronto', `<p>O PDF <b>${h(nomeArq)}</b> foi baixado neste aparelho.</p><p>Vou abrir a conversa no WhatsApp com a mensagem pronta. É só <b>anexar o PDF</b> (📎 → Documento) e enviar.</p><p class="hint">No celular, o botão abre direto a lista de apps para você escolher o WhatsApp e o contato, já com o PDF anexado.</p>`, {
+    botoes: [{ texto: 'Fechar' }, { texto: '💬 Abrir WhatsApp', classe: 'wa', acao: () => abrirWa(tel, texto) }]
   });
 }
 
