@@ -502,7 +502,9 @@ const FORMAS = ['Dinheiro', 'Pix', 'Débito', 'Crédito'];
 const DIAS_LEMBRETE_BACKUP = 7;
 
 /* ---------- Estado ---------- */
-const STORE_KEY = 'wc_' + APP.id + '_v1';
+// Cada cliente tem sua própria gaveta de dados: vários sistemas no mesmo endereço (github.io) não se misturam no mesmo aparelho.
+const LIC_ID = (() => { try { return typeof LICENCA !== 'undefined' ? String(JSON.parse(LICENCA.dados).id || '').replace(/[^\w-]/g, '') : ''; } catch (e) { return ''; } })();
+const STORE_KEY = 'wc_' + APP.id + (LIC_ID ? '_' + LIC_ID : '') + '_v1';
 let S;
 function estadoVazio() {
   const s = {
