@@ -118,6 +118,7 @@ const ST_OF = ['Orçamento', 'Aprovado', 'Em execução', 'Pronto', 'Entregue', 
 const COR_OF = { 'Orçamento': 'am', 'Aprovado': 'az', 'Em execução': 'rx', 'Pronto': 'vd', 'Entregue': 'cz', 'Cancelado': 'vm' };
 const TIPOS_OF = ['Serviço', 'Peça'];
 var APP = {
+  login: true,
   id: 'oficina', titulo: 'Sistema Oficina', nomePadrao: 'Minha Oficina', corPadrao: '#d9480f',
   colecoes: ['veiculos', 'ordens', 'catalogo'],
   nomesColecoes: { veiculos: 'Veículos', ordens: 'Orçamentos/OS', catalogo: 'Peças e serviços' },
@@ -685,7 +686,9 @@ function montarNav() {
   const dr = $('.drawer');
   dr.innerHTML = `<div class="dh"><b>${h(S.config.nome)}</b><div class="hint">${h(APP.titulo)}</div></div>` +
     VIEWS.filter(v => !v.oculto).map(v => `<button data-v="${v.id}" class="${atual === v.id ? 'on' : ''}">${v.icone} ${h(v.label)}${v.protegido && S.config.pin ? '<span class="lk">🔒</span>' : ''}</button>`).join('');
+  if (APP.login) dr.insertAdjacentHTML('beforeend', '<button id="drSair">🚪 Sair</button>');
   $$('[data-v]', dr).forEach(b => b.onclick = () => ir(b.dataset.v));
+  if ($('#drSair', dr)) $('#drSair', dr).onclick = () => sair();
 }
 function abrirMenu() { $('.drawer').classList.add('open'); $('.drawer-bg').classList.add('open'); }
 function fecharMenu() { $('.drawer')?.classList.remove('open'); $('.drawer-bg')?.classList.remove('open'); }
@@ -1037,33 +1040,6 @@ function baixarBackup() {
   baixar(new Blob([JSON.stringify(pacoteBackup())], { type: 'application/json' }), nomeBackup());
   marcarBackup(); toast('Backup salvo no aparelho ✔', 'ok'); setTimeout(render, 300);
 }
-function arquivoCompartilhavel(conteudo, nome) {
-  // Celulares Android não aceitam compartilhar .json; nesse caso vai como .txt (o sistema importa os dois).
-  if (!navigator.canShare) return null;
-  const tentativas = [new File([conteudo], nome, { type: 'application/json' }), new File([conteudo], nome.replace(/\.json$/, '.txt'), { type: 'text/plain' })];
-  for (const f of tentativas) { try { if (navigator.canShare({ files: [f] })) return f; } catch (e) { } }
-  return null;
-}
-function podeCompartilhar() { return !!arquivoCompartilhavel('x', 't.json'); }
-async function compartilharBackup() {
-  const conteudo = JSON.stringify(pacoteBackup()), nome = nomeBackup(), texto = `Backup do sistema ${APP.titulo} — ${S.config.nome} (${fmtDataHora(agora())})`;
-  const file = arquivoCompartilhavel(conteudo, nome);
-  if (file) {
-    try { await navigator.share({ files: [file], title: 'Backup ' + S.config.nome, text: texto }); marcarBackup(); toast('Backup enviado ✔', 'ok'); render(); return; }
-    catch (e) { if (e.name === 'AbortError') return; }
-  }
-  // Computador (ou aparelho sem compartilhamento): baixa o arquivo e abre o WhatsApp/e-mail para anexar.
-  baixar(new Blob([conteudo], { type: 'application/json' }), nome); marcarBackup();
-  const msg = `${texto}. Arquivo em anexo: ${nome}`;
-  modal('📤 Enviar backup', `<p>O arquivo <b>${h(nome)}</b> foi baixado neste aparelho (pasta <b>Downloads</b>).</p>
-    <p>Escolha por onde enviar. A conversa ou o e-mail abre com a mensagem pronta; é só <b>anexar o arquivo</b> (📎 no WhatsApp ou "Anexar" no e-mail) e enviar.</p>
-    <p class="hint">Dica: envie para você mesmo (o seu próprio número ou e-mail) para ter o backup sempre guardado.</p>`, {
-    botoes: [{ texto: 'Fechar' },
-      { texto: '✉️ E-mail', classe: 'p', manter: true, acao: () => { location.href = `mailto:?subject=${encodeURIComponent('Backup ' + S.config.nome + ' — ' + fmtData(hojeISO()))}&body=${encodeURIComponent(msg)}`; } },
-      { texto: '💬 WhatsApp', classe: 'wa', manter: true, acao: () => window.open(linkWa(S.config.telefone || '', msg), '_blank') }]
-  });
-  render();
-}
 function contagem(est) { return colecoes().map(c => [APP.nomesColecoes?.[c] || ({ clientes: 'Clientes', caixa: 'Lançamentos de caixa' }[c]) || c, (est[c] || []).length]); }
 function importarArquivo(file) {
   const r = new FileReader();
@@ -1094,17 +1070,16 @@ function mesclar(novo) {
   for (const k in (novo.meta?.seq || {})) S.meta.seq[k] = Math.max(S.meta.seq[k] || 0, novo.meta.seq[k]);
   for (const k in (novo.config || {})) if (!S.config[k] && novo.config[k]) S.config[k] = novo.config[k];
 }
-function finalizarImport(msg) { sessionStorage.removeItem(STORE_KEY + '_ok'); aplicarLicenca(); salvar(); montarCabecalho(); toast(msg, 'ok'); ir('inicio'); }
+function finalizarImport(msg) { garantirLogin(); sessionStorage.removeItem(STORE_KEY + '_ok'); aplicarLicenca(); salvar(); montarCabecalho(); toast(msg, 'ok'); ir('inicio'); }
 function blocoBackup() {
   const ub = S.meta.ultimoBackup;
   return `<div class="card" id="bkp"><h3>💾 Backup e importação</h3>
-  <p class="hint">Os dados ficam guardados neste aparelho. Faça backup com frequência e guarde o arquivo (no WhatsApp, e-mail ou Google Drive). Para usar em outro celular ou computador, abra o sistema lá e toque em <b>Importar backup</b>.</p>
+  <p class="hint">Os dados ficam guardados neste aparelho. Faça backup com frequência e guarde o arquivo em lugar seguro (ex.: Google Drive, pen drive ou mande para você mesmo no WhatsApp). Para usar em outro celular ou computador, abra o sistema lá e toque em <b>Importar backup</b>.</p>
   <p>Último backup: <b>${ub ? fmtDataHora(ub) : 'nunca feito'}</b></p>
-  <div class="row"><button class="btn p" id="bk1">⬇️ Baixar backup</button><button class="btn wa" id="bk2">📤 Enviar backup (WhatsApp/e-mail)</button><button class="btn" id="bk3">📂 Importar backup</button><input type="file" id="bkf" accept=".json,.txt,application/json,text/plain" hidden></div></div>`;
+  <div class="row"><button class="btn p" id="bk1">⬇️ Baixar backup</button><button class="btn" id="bk3">📂 Importar backup</button><input type="file" id="bkf" accept=".json,.txt,application/json,text/plain" hidden></div></div>`;
 }
 function ligarBackup(el) {
   $('#bk1', el).onclick = baixarBackup;
-  if ($('#bk2', el)) $('#bk2', el).onclick = compartilharBackup;
   $('#bk3', el).onclick = () => $('#bkf', el).click();
   $('#bkf', el).onchange = e => { const f = e.target.files[0]; if (f) importarArquivo(f); e.target.value = ''; };
 }
@@ -1137,6 +1112,7 @@ view({
     <div class="card"><h3>🔒 PIN de acesso</h3><p class="hint">Com PIN, funcionários usam o sistema normalmente, mas Caixa, Relatórios e Configurações ${APP.textoPin || ''}pedem a senha.</p>
       ${c.pin ? '<p class="pos">PIN ativo ✔</p><div class="row"><button class="btn sm" id="pinT">Trocar PIN</button><button class="btn sm err" id="pinR">Remover PIN</button></div>' : '<button class="btn sm p" id="pinT">Criar PIN</button>'}</div>
     <div id="cfgApp"></div>
+    ${blocoLogin()}
     ${blocoBackup()}
     <div class="card"><h3>⚠️ Zona de perigo</h3><p class="hint">Apaga todos os dados deste aparelho. Faça backup antes.</p><button class="btn err sm" id="zap">Apagar todos os dados</button></div>
     <p class="hint" style="text-align:center">${h(APP.titulo)} · dados salvos só neste aparelho · v1.1${LIC ? ` · licença ${h(LIC.id)}${LIC.demo ? ' (demonstração)' : ''}` : ''}</p><p class="hint" style="text-align:center">${LIC ? '🔒 Nome e CNPJ definidos na licença. Para alterar, fale com o suporte.' : ''}</p>`;
@@ -1149,7 +1125,7 @@ view({
       botoes: [{ texto: 'Cancelar' }, { texto: 'Salvar PIN', classe: 'p', acao: (f, m) => { const d = lerForm(m); if (!/^\d{4,8}$/.test(d.p1)) { toast('Use de 4 a 8 números', 'erro'); return false; } if (d.p1 !== d.p2) { toast('Os PINs não conferem', 'erro'); return false; } S.config.pin = hashPin(d.p1); sessionStorage.setItem(STORE_KEY + '_ok', '1'); salvar(); montarCabecalho(); render(); toast('PIN salvo', 'ok'); } }]
     });
     if ($('#pinR')) $('#pinR').onclick = () => confirmar('Remover o PIN? Qualquer pessoa poderá ver o caixa.', () => { S.config.pin = ''; salvar(); montarCabecalho(); render(); });
-    ligarBackup(el);
+    ligarBackup(el); ligarLogin(el);
     if (APP.configExtras) APP.configExtras($('#cfgApp'));
     $('#zap').onclick = () => modal('Apagar tudo', `<p>Digite <b>APAGAR</b> para confirmar.</p><input class="i" id="zc">`, { botoes: [{ texto: 'Cancelar' }, { texto: 'Apagar tudo', classe: 'err', acao: () => { if ($('#zc').value.trim().toUpperCase() !== 'APAGAR') { toast('Digite APAGAR', 'erro'); return false; } localStorage.removeItem(STORE_KEY); sessionStorage.removeItem(STORE_KEY + '_ok'); carregar(); aplicarLicenca(); montarCabecalho(); ir('inicio'); toast('Dados apagados'); } }] });
   }
@@ -1166,7 +1142,7 @@ view({
     ${hoje.length ? `<div class="card"><h3>🎂 Aniversariantes de hoje</h3><div class="list">${hoje.map(a => linhaAniv(a, false)).join('')}</div></div>` : ''}
     <div class="card"><div class="row sp"><h3 style="margin:0">💰 Caixa de hoje</h3>${desbloqueado() ? '<button class="btn sm" id="goCx">Abrir caixa</button>' : '<button class="btn sm" id="goCx">🔒 Ver</button>'}</div>
     ${desbloqueado() ? `<div class="grid g3" style="margin-top:10px"><div class="stat"><small>Entradas</small><b class="pos">${money(t.e)}</b></div><div class="stat"><small>Saídas</small><b class="neg">${money(t.s)}</b></div><div class="stat"><small>Saldo</small><b>${money(t.saldo)}</b></div></div>` : '<p class="hint">Protegido por PIN.</p>'}</div>`;
-    if ($('#bkNow')) $('#bkNow').onclick = () => { modal('Fazer backup', '<p>Como prefere guardar?</p>', { botoes: [{ texto: '⬇️ Baixar no aparelho', classe: 'p', acao: baixarBackup }, { texto: '📤 Enviar (WhatsApp/e-mail)', classe: 'wa', acao: compartilharBackup }] }); };
+    if ($('#bkNow')) $('#bkNow').onclick = baixarBackup;
     if ($('#goCfg')) $('#goCfg').onclick = () => ir('config');
     $('#goCx').onclick = () => ir('caixa');
     ligarParabens(el);
@@ -1223,6 +1199,7 @@ async function verificarLicenca(manual) {
   let d; try { d = JSON.parse(LICENCA.dados); } catch (e) { telaBloqueio('Licença inválida', 'Fale com o suporte.'); return; }
   if (d.nicho !== APP.id) { telaBloqueio('Licença inválida', 'Esta licença é de outro sistema.'); return; }
   LIC = d; aplicarLicenca(); montarCabecalho();
+  const tl = $('#telaLogin'); if (tl && $('h2', tl).textContent !== S.config.nome) { const av = tl.dataset.aviso; tl.remove(); telaLogin(av); }
   if (d.demo) { faixaLicenca('🧪 Versão de demonstração — ' + h(d.nome)); $('#licBloq')?.remove(); return; }
   const m = licMeta(); if (!m.primeiro) { m.primeiro = agora(); licSalvar(m); }
   let st = null;
@@ -1243,6 +1220,112 @@ async function verificarLicenca(manual) {
   if (manual && st) toast('Licença confirmada ✔', 'ok');
 }
 
+
+/* ---------- Login do administrador (sistemas com APP.login) ---------- */
+// Usuário e senha ficam no aparelho (senha criptografada, vai junto no backup). A sessão vale até 00h; o PIN continua protegendo as áreas sensíveis.
+const SESSAO_KEY = STORE_KEY + '_sessao', LOGIN_DEMO = { u: 'teste', h: '26b133f5791cb6aceba44c422f1fe2402eeab0ea0367994d838321966c8440e1' };
+async function hashSenha(u, s) { const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('wc-login|' + String(u).trim().toLowerCase() + '|' + s)); return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join(''); }
+function garantirLogin() {
+  if (!APP.login || S.config.login) return; // {novo:true} = redefinição pendente
+  if (typeof LOGIN_INI !== 'undefined' && LOGIN_INI.h) S.config.login = { u: LOGIN_INI.u, h: LOGIN_INI.h };
+  else if (typeof LICENCA === 'undefined') S.config.login = Object.assign({}, LOGIN_DEMO);
+  else return; // licenciado sem login de fábrica: cria no primeiro acesso
+  salvar();
+}
+function ehDemoLogin() { return typeof LICENCA === 'undefined' && S.config.login && S.config.login.h === LOGIN_DEMO.h; }
+function proximaMeiaNoite() { const d = new Date(); d.setHours(24, 0, 0, 0); return d.getTime(); }
+function logado() { return !APP.login || Number(localStorage.getItem(SESSAO_KEY) || 0) > Date.now(); }
+function sair(auto) {
+  localStorage.removeItem(SESSAO_KEY); sessionStorage.removeItem(STORE_KEY + '_ok'); $$('.mbg').forEach(m => m.remove()); fecharMenu(); telaLogin(auto ? 'Sessão encerrada à meia-noite. Entre novamente.' : '');
+}
+function telaLogin(aviso) {
+  if (!APP.login || $('#telaLogin')) return;
+  garantirLogin(); const c = S.config, primeiro = !c.login || !c.login.h;
+  document.body.insertAdjacentHTML('beforeend', `<div id="telaLogin" data-aviso="${h(aviso || '')}" style="position:fixed;inset:0;z-index:45;background:linear-gradient(160deg,var(--p),#1d2330);display:flex;align-items:center;justify-content:center;padding:20px;overflow:auto">
+    <form class="card" id="fLogin" style="width:100%;max-width:380px;padding:26px 22px;text-align:center" autocomplete="on">
+      ${c.logo ? `<img src="${c.logo}" style="width:84px;height:84px;object-fit:contain;border-radius:18px;border:1px solid var(--bd);background:#fff">` : '<div style="font-size:52px">🔧</div>'}
+      <h2 style="margin:10px 0 2px">${h(c.nome)}</h2><div class="hint" style="margin-bottom:16px">${h(APP.titulo)}</div>
+      ${aviso ? `<div class="banner am" style="text-align:left;margin-bottom:12px"><div class="grow">${h(aviso)}</div></div>` : ''}
+      ${primeiro ? '<p class="hint" style="text-align:left">Primeiro acesso: crie o usuário e a senha do administrador.</p>' : ''}
+      <label class="f" style="text-align:left"><span>Usuário</span><input class="i" name="u" autocomplete="username" autocapitalize="none" required value="${primeiro ? '' : ''}"></label>
+      <label class="f" style="text-align:left"><span>Senha</span><div class="row" style="flex-wrap:nowrap"><input class="i" name="s" type="password" autocomplete="${primeiro ? 'new-password' : 'current-password'}" required><button type="button" class="btn sm" id="verS" title="Mostrar senha">👁</button></div></label>
+      ${primeiro ? '<label class="f" style="text-align:left"><span>Repita a senha</span><input class="i" name="s2" type="password" autocomplete="new-password" required></label>' : ''}
+      <button class="btn p blk" style="margin-top:6px">${primeiro ? 'Criar e entrar' : 'Entrar'}</button>
+      ${primeiro ? '' : '<button type="button" class="btn blk" id="esqS" style="margin-top:8px;background:none;border:0;color:var(--mut)">Esqueci a senha</button>'}
+      ${ehDemoLogin() ? '<div class="banner az" style="margin-top:12px;text-align:left"><div class="grow">🧪 <b>Demonstração</b><br>Usuário: <b>teste</b> · Senha: <b>1234</b></div></div>' : ''}
+      <p class="hint" style="margin-top:14px">🔒 Por segurança, o sistema sai sozinho todo dia à meia-noite.</p>
+    </form></div>`);
+  const f = $('#fLogin');
+  $('#verS').onclick = () => { $$('input[type=password],input[data-v=s]', f).forEach(i => { i.dataset.v = 's'; i.type = i.type === 'password' ? 'text' : 'password'; }); };
+  if ($('#esqS')) $('#esqS').onclick = esqueciSenha;
+  f.onsubmit = async e => {
+    e.preventDefault(); const d = lerForm(f); const u = d.u.trim();
+    if (primeiro) {
+      if (u.length < 3) { toast('Usuário com pelo menos 3 letras', 'erro'); return; }
+      if (d.s.length < 6) { toast('Senha com pelo menos 6 caracteres', 'erro'); return; }
+      if (d.s !== d.s2) { toast('As senhas não conferem', 'erro'); return; }
+      S.config.login = { u, h: await hashSenha(u, d.s) }; salvar();
+    } else if (u.toLowerCase() !== String(c.login.u).toLowerCase() || await hashSenha(u, d.s) !== c.login.h) {
+      toast('Usuário ou senha incorretos', 'erro'); f.s.value = ''; f.s.focus(); return;
+    }
+    entrou();
+  };
+  setTimeout(() => f.u.focus(), 50);
+}
+function entrou() {
+  localStorage.setItem(SESSAO_KEY, String(proximaMeiaNoite())); $('#telaLogin')?.remove();
+  montarCabecalho(); render(); toast('Bem-vindo! 👋', 'ok');
+  backupAutomatico();
+}
+// Backup automático: a cada 7 dias, ao entrar, o arquivo é salvo sozinho na pasta Downloads.
+function backupAutomatico() {
+  if (!temDados() || (S.meta.ultimoBackup && agora() - S.meta.ultimoBackup < DIAS_LEMBRETE_BACKUP * 864e5)) return;
+  const nome = nomeBackup(); baixar(new Blob([JSON.stringify(pacoteBackup())], { type: 'application/json' }), nome); marcarBackup();
+  modal('💾 Backup semanal feito', `<p>Como já fazia ${DIAS_LEMBRETE_BACKUP} dias, o sistema salvou um backup automático dos seus dados:</p><p><b>${h(nome)}</b><br><span class="hint">Pasta <b>Downloads</b> deste aparelho.</span></p><p class="hint">Dica: de vez em quando copie esse arquivo para o Google Drive ou um pen drive. Se o aparelho quebrar ou for trocado, é com ele que você recupera tudo.</p>`, { botoes: [{ texto: 'Entendi', classe: 'p' }] });
+  render();
+}
+function esqueciSenha() {
+  if (ehDemoLogin()) { modal('Demonstração', '<p>Usuário: <b>teste</b><br>Senha: <b>1234</b></p>', { botoes: [{ texto: 'Ok', classe: 'p' }] }); return; }
+  const tel = typeof SUPORTE_TEL !== 'undefined' ? SUPORTE_TEL : '';
+  modal('Esqueci a senha', `<p>Por segurança, a senha só pode ser redefinida pelo suporte.</p><p>Fale com o suporte: ele envia um <b>link de redefinição</b> válido só para hoje. Abra o link <b>neste aparelho</b> e crie uma nova senha. Seus dados não são apagados.</p>`, {
+    botoes: [{ texto: 'Fechar' }, ...(tel ? [{ texto: '💬 Falar com o suporte', classe: 'wa', acao: () => window.open(linkWa(tel, `Olá! Esqueci a senha do sistema ${APP.titulo} — ${S.config.nome}${LIC ? ' (licença ' + LIC.id + ')' : ''}. Pode me enviar o link de redefinição?`), '_blank') }] : [])]
+  });
+}
+// Link de redefinição: #reset=<assinatura WC de "reset|código|data">, válido no dia (e no anterior, por fuso)
+async function verificarReset() {
+  const m = location.hash.match(/^#reset=(.+)$/); if (!APP.login || !m) return;
+  history.replaceState(null, '', location.pathname + location.search);
+  let ok = false;
+  if (LIC && typeof LIC_PUB !== 'undefined') {
+    try {
+      const k = await crypto.subtle.importKey('jwk', LIC_PUB, { name: 'ECDSA', namedCurve: 'P-256' }, false, ['verify']); const sig = b64bytes(decodeURIComponent(m[1]));
+      const ontem = new Date(Date.now() - 864e5); const datas = [hojeISO(), `${ontem.getFullYear()}-${String(ontem.getMonth() + 1).padStart(2, '0')}-${String(ontem.getDate()).padStart(2, '0')}`];
+      for (const dt of datas) if (await crypto.subtle.verify({ name: 'ECDSA', hash: 'SHA-256' }, k, sig, new TextEncoder().encode(`reset|${LIC.id}|${dt}`))) ok = true;
+    } catch (e) { }
+  }
+  if (!ok) { toast('Link de redefinição inválido ou vencido. Peça um novo ao suporte.', 'erro'); return; }
+  S.config.login = { novo: true }; salvar(); $('#telaLogin')?.remove(); localStorage.removeItem(SESSAO_KEY);
+  telaLogin('Link confirmado ✔ Crie o novo usuário e a nova senha.');
+}
+function blocoLogin() {
+  if (!APP.login) return '';
+  return `<div class="card"><h3>🔐 Login do sistema</h3><p>Usuário: <b>${h(S.config.login?.u || '')}</b></p><p class="hint">O login protege a entrada no sistema e sai sozinho todo dia à meia-noite. O PIN continua protegendo caixa, relatórios e configurações.</p>
+    <div class="row"><button class="btn sm" id="trS">🔑 Trocar usuário e senha</button><button class="btn sm" id="sairJa">🚪 Sair agora</button></div></div>`;
+}
+function ligarLogin(el) {
+  if (!APP.login) return;
+  $('#sairJa', el).onclick = () => sair();
+  $('#trS', el).onclick = () => modal('Trocar usuário e senha', `${campo('Senha atual', 'sa', '', 'password')}${campo('Novo usuário', 'nu', S.config.login?.u || '')}${campo('Nova senha (mín. 6)', 'n1', '', 'password')}${campo('Repita a nova senha', 'n2', '', 'password')}`, {
+    botoes: [{ texto: 'Cancelar' }, { texto: 'Salvar', classe: 'p', manter: true, acao: async (fecharM, m) => {
+      const d = lerForm(m);
+      if (await hashSenha(S.config.login.u, d.sa) !== S.config.login.h) { toast('Senha atual incorreta', 'erro'); return; }
+      if (d.nu.trim().length < 3 || d.n1.length < 6) { toast('Usuário (3+) e senha (6+) muito curtos', 'erro'); return; }
+      if (d.n1 !== d.n2) { toast('As senhas não conferem', 'erro'); return; }
+      S.config.login = { u: d.nu.trim(), h: await hashSenha(d.nu.trim(), d.n1) }; salvar(); toast('Login atualizado ✔', 'ok'); fecharM(); render();
+    } }]
+  });
+}
+
 /* ---------- Partida ---------- */
 function iniciar() {
   carregar();
@@ -1253,8 +1336,13 @@ function iniciar() {
   VIEWS.sort((a, b) => { const ia = ordem.indexOf(a.id), ib = ordem.indexOf(b.id); return (ia < 0 ? 50 : ia) - (ib < 0 ? 50 : ib); });
   montarCabecalho();
   ir('inicio');
+  if (APP.login) {
+    garantirLogin(); if (!logado()) telaLogin();
+    const conferir = () => { if (!logado() && !$('#telaLogin')) sair(true); };
+    setInterval(conferir, 30000); document.addEventListener('visibilitychange', () => { if (!document.hidden) conferir(); });
+  }
   window.addEventListener('storage', e => { if (e.key === STORE_KEY) { carregar(); aplicarLicenca(); render(); } });
-  verificarLicenca().then(() => render());
+  verificarLicenca().then(() => { verificarReset(); render(); });
   setInterval(() => verificarLicenca(), 6 * 3600e3);
 }
 
