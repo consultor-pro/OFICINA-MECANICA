@@ -301,7 +301,7 @@ function detalheOS(id) {
       } },
       { texto: '✏️ Editar', acao: () => formOS(o) },
       ...(!o.pago && o.status !== 'Cancelado' ? [{ texto: '💵 Receber', classe: 'ok', acao: () => modalPagamento(`Receber OS nº ${o.numero}`, totalOS(o), d => {
-        lancarCaixa({ tipo: 'entrada', valor: d.valor, data: d.data, forma: d.forma, categoria: 'Serviços', descricao: `OS nº ${o.numero} — ${c?.nome || ''} (${v?.placa || ''})`, ref: o.id });
+        lancarOS(o.itens, o.desconto, { tipo: 'entrada', valor: d.valor, data: d.data, forma: d.forma, descricao: `OS nº ${o.numero} — ${c?.nome || ''} (${v ? placaFmt(v.placa) : ''})`, ref: o.id });
         o.pago = true; o.dataPagamento = d.data; o.formaPagamento = d.forma; o.valorPago = d.valor;
         if (d.entregar) { o.status = 'Entregue'; o.dataEntrega = o.dataEntrega || hojeISO(); }
         baixarEstoque(o);
@@ -803,6 +803,15 @@ view({
 
 /* ---------- Caixa ---------- */
 function lancarCaixa(l) { return upsert('caixa', Object.assign({ data: hojeISO(), tipo: 'entrada', forma: 'Dinheiro', categoria: 'Vendas' }, l)); }
+function lancarOS(itens, desconto, base) {
+  // divide o valor recebido entre Serviços e Peças, na proporção dos itens
+  const tot = t => (itens || []).filter(i => (i.tipo || 'Serviço') === t).reduce((s, i) => s + num(i.qtd || 1) * num(i.valor), 0);
+  const sv = tot('Serviço'), pc = tot('Peça'), soma = sv + pc;
+  if (!pc || !soma) return [lancarCaixa(Object.assign({ categoria: 'Serviços' }, base))];
+  if (!sv) return [lancarCaixa(Object.assign({}, base, { categoria: 'Peças' }))];
+  const vPc = Math.round(base.valor * pc / soma * 100) / 100, vSv = Math.round((base.valor - vPc) * 100) / 100;
+  return [lancarCaixa(Object.assign({}, base, { valor: vSv, categoria: 'Serviços', descricao: base.descricao + ' — serviços' })), lancarCaixa(Object.assign({}, base, { valor: vPc, categoria: 'Peças', descricao: base.descricao + ' — peças' }))];
+}
 function removerLancamentoRef(ref) { S.caixa.filter(l => l.ref === ref).forEach(l => remover('caixa', l.id)); }
 function categoriasCaixa(tipo) {
   const base = tipo === 'saida' ? (APP.categoriasSaida || ['Fornecedores', 'Aluguel', 'Energia/Água', 'Internet/Telefone', 'Salários', 'Impostos', 'Outros']) : (APP.categoriasEntrada || ['Vendas', 'Serviços', 'Outros']);
@@ -815,13 +824,17 @@ function formLancamento(l, tipo) {
   modal(l.id ? 'Editar lançamento' : (l.tipo === 'saida' ? '➖ Nova saída' : '➕ Nova entrada'), `<form id="fl">
     <div class="grid g2">${campo('Valor (R$) *', 'valor', l.valor ? dec(l.valor) : '', 'text', 'inputmode="decimal" placeholder="0,00"')}${campo('Data', 'data', l.data, 'date')}</div>
     ${campo('Descrição', 'descricao', l.descricao, 'text', 'placeholder="Ex.: venda balcão, conta de luz..."')}
-    <div class="grid g2"><label class="f"><span>Categoria</span><input class="i" name="categoria" list="dlc" value="${h(l.categoria || cats[0])}"><datalist id="dlc">${cats.map(c => `<option value="${h(c)}">`).join('')}</datalist></label>${selectCampo('Forma de pagamento', 'forma', [...FORMAS, 'Outro'], l.forma)}</div>
+    <div class="grid g2"><label class="f"><span>Categoria</span><select class="i" name="categoria" id="selCat">${[...new Set([...(l.categoria ? [l.categoria] : []), ...cats])].map(c => `<option${c === (l.categoria || cats[0]) ? ' selected' : ''}>${h(c)}</option>`).join('')}<option value="__nova">+ Nova categoria…</option></select></label>${selectCampo('Forma de pagamento', 'forma', [...FORMAS, 'Outro'], l.forma)}</div>
+    <div id="novaCatBox" style="display:none">${campo('Nome da nova categoria', 'novaCategoria', '', 'text', 'placeholder="Ex.: Venda de pneus"')}</div>
     ${l.ref ? '<p class="hint">⚠️ Lançamento gerado automaticamente por um atendimento/ordem.</p>' : ''}</form>`, {
+    onMount: el => { $('#selCat', el).onchange = e => { $('#novaCatBox', el).style.display = e.target.value === '__nova' ? '' : 'none'; if (e.target.value === '__nova') $('[name=novaCategoria]', el).focus(); }; },
     botoes: [
       ...(l.id ? [{ texto: '🗑️ Excluir', classe: 'err', acao: () => confirmar('Excluir este lançamento?', () => { remover('caixa', l.id); render(); }) }] : []),
       { texto: 'Cancelar' },
       { texto: 'Salvar', classe: 'p', acao: () => {
         const d = lerForm($('#fl')); d.valor = num(d.valor);
+        if (d.categoria === '__nova') { if (!d.novaCategoria) { toast('Digite o nome da nova categoria', 'erro'); return false; } d.categoria = d.novaCategoria; }
+        delete d.novaCategoria;
         if (d.valor <= 0) { toast('Informe um valor', 'erro'); return false; }
         upsert('caixa', Object.assign(l, d)); toast('Lançamento salvo', 'ok'); render();
       } }]
