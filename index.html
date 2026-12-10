@@ -495,7 +495,7 @@ const fmtDataHora = ts => ts ? new Date(ts).toLocaleString('pt-BR', { day: '2-di
 const soDigitos = s => String(s || '').replace(/\D/g, '');
 const slug = s => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'negocio';
 const norm = s => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
-const fmtTel = t => { const d = soDigitos(t); if (d.length === 11) return `(${d.slice(0, 2)}) ${d.slice(2, 7)}-${d.slice(7)}`; if (d.length === 10) return `(${d.slice(0, 2)}) ${d.slice(2, 6)}-${d.slice(6)}`; return t || ''; };
+const fmtTel = t => { const d = soDigitos(t); if (d.length === 11) return `(${d.slice(0, 2)}) ${d[2]} ${d.slice(3, 7)}-${d.slice(7)}`; if (d.length === 10) return `(${d.slice(0, 2)}) ${d.slice(2, 6)}-${d.slice(6)}`; return t || ''; };
 const iniciais = n => String(n || '?').trim().split(/\s+/).slice(0, 2).map(p => p[0]).join('').toUpperCase();
 const primeiroNome = n => String(n || '').trim().split(/\s+/)[0] || '';
 const MESES = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'];
@@ -532,6 +532,7 @@ function carregar() {
       for (const k in base) if (S[k] === undefined) S[k] = base[k];
       S.config = Object.assign(base.config, S.config);
       S.meta = Object.assign(base.meta, S.meta);
+      if (APP.migrarConfig) APP.migrarConfig(S.config);
       return;
     }
   } catch (e) { console.error(e); }
@@ -578,6 +579,52 @@ function modal(titulo, corpo, { botoes = [], onMount, largo } = {}) {
 function confirmar(msg, cb, texto = 'Confirmar', classe = 'err') {
   modal('Confirmação', `<p>${msg}</p>`, { botoes: [{ texto: 'Cancelar' }, { texto, classe, acao: () => cb() }] });
 }
+
+/* ---------- Máscaras dos campos (telefone, CPF/CNPJ, dinheiro, CEP, números) ---------- */
+const brl = v => (v === '' || v == null) ? '' : 'R$ ' + num(v).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const MASK_DINHEIRO = /^(valor|preco\w*|custo|desconto|sinal|taxa\w*|troco|suporteValor|total|pago|entrada|valorParcela)$/i;
+const MASK_NAO_DINHEIRO = /qtd|quant|estoque|comiss|percent|margem|duracao|litro|km|dias|ano|parcela|intervalo|garantia/i;
+function tipoMascara(i) {
+  if (i.dataset.m) return i.dataset.m;
+  if (i.tagName !== 'INPUT' || /^(date|time|datetime-local|checkbox|radio|file|password|color|range|hidden|search)$/.test(i.type)) return '';
+  const n = i.name || i.dataset.k || i.id || '';
+  if (i.type === 'email' || /^e-?mail$/i.test(n)) return 'email';
+  if (i.type === 'tel' || /^(telefone|tel|whatsapp|fone|celular|suporteTel|\w*Tel)$/.test(n)) return 'tel';
+  if (/^(cpf|cnpj|documento|cpfCnpj|cpfResp|pfCpf|pjCnpj|doc)$/i.test(n)) return 'doc';
+  if (/^cep$/i.test(n)) return 'cep';
+  if (MASK_DINHEIRO.test(n) || (i.inputMode === 'decimal' && !MASK_NAO_DINHEIRO.test(n))) return 'dinheiro';
+  if (/^(km|proxRevisaoKm|kmAtual|ano|parcelas|imei|garantiaDias|intervalo|diasRetorno|duracao|suporteDia|dia\w*)$/i.test(n) || i.inputMode === 'numeric' && !/^(pin|p1|p2)$/.test(n)) return 'inteiro';
+  if (i.inputMode === 'decimal') return 'decimal';
+  return '';
+}
+const mascaras = {
+  tel: v => { const d = soDigitos(v).replace(/^55(?=\d{10,11}$)/, '').slice(0, 11); if (!d) return ''; if (d.length <= 2) return '(' + d;
+    const dd = `(${d.slice(0, 2)}) `, r = d.slice(2);
+    if (r[0] === '9' && (d.length === 11 || r.length > 1)) { const a = r.slice(1, 5), b = r.slice(5, 9); return dd + r[0] + (a ? ' ' + a : '') + (b ? '-' + b : ''); }
+    return dd + r.slice(0, 4) + (r.length > 4 ? '-' + r.slice(4, 8) : ''); },
+  doc: v => { const d = soDigitos(v).slice(0, 14); if (d.length <= 11) return d.replace(/^(\d{3})(\d)/, '$1.$2').replace(/^(\d{3})\.(\d{3})(\d)/, '$1.$2.$3').replace(/\.(\d{3})(\d{1,2})$/, '.$1-$2');
+    return d.replace(/^(\d{2})(\d)/, '$1.$2').replace(/^(\d{2})\.(\d{3})(\d)/, '$1.$2.$3').replace(/\.(\d{3})(\d)/, '.$1/$2').replace(/(\d{4})(\d{1,2})$/, '$1-$2'); },
+  cep: v => { const d = soDigitos(v).slice(0, 8); return d.length > 5 ? d.slice(0, 5) + '-' + d.slice(5) : d; },
+  dinheiro: v => { const d = soDigitos(v).replace(/^0+(?=\d)/, ''); return d ? brl(Number(d) / 100) : ''; },
+  inteiro: v => soDigitos(v),
+  decimal: v => { const t = String(v).replace(/[^\d,]/g, ''); const k = t.indexOf(','); return k < 0 ? t : t.slice(0, k + 1) + t.slice(k + 1).replace(/,/g, '').slice(0, 3); },
+  email: v => String(v).replace(/\s/g, '').toLowerCase()
+};
+function prepararCampo(i) {
+  if (i.dataset.mk) return; const t = tipoMascara(i); i.dataset.mk = t || '-'; if (!t) return;
+  if (t === 'dinheiro') { i.inputMode = 'numeric'; if (!i.placeholder || /^0,00$/.test(i.placeholder)) i.placeholder = 'R$ 0,00'; if (i.value) i.value = brl(i.value); return; }
+  if (t === 'tel') { i.inputMode = 'tel'; if (!i.placeholder || /9999/.test(i.placeholder)) i.placeholder = '(00) 0 0000-0000'; }
+  if (t === 'doc') { i.inputMode = 'numeric'; if (!i.placeholder) i.placeholder = 'CPF ou CNPJ (só números)'; }
+  if (t === 'cep') { i.inputMode = 'numeric'; if (!i.placeholder) i.placeholder = '00000-000'; }
+  if (i.value && mascaras[t]) i.value = mascaras[t](i.value);
+}
+function prepararCampos(raiz) { if (raiz.matches?.('input')) prepararCampo(raiz); raiz.querySelectorAll?.('input').forEach(prepararCampo); }
+document.addEventListener('input', e => {
+  const i = e.target; if (!i || i.tagName !== 'INPUT') return; prepararCampo(i); const t = i.dataset.mk; if (!t || t === '-' || !mascaras[t]) return;
+  const novo = mascaras[t](i.value); if (novo !== i.value) { i.value = novo; if (t !== 'email' && t !== 'decimal') try { i.setSelectionRange(novo.length, novo.length); } catch (er) { } }
+}, true);
+new MutationObserver(ms => ms.forEach(m => m.addedNodes.forEach(n => { if (n.nodeType === 1) prepararCampos(n); }))).observe(document.documentElement, { childList: true, subtree: true });
+
 function campo(label, name, value = '', type = 'text', extra = '') {
   if (type === 'textarea') return `<label class="f"><span>${label}</span><textarea class="i" name="${name}" ${extra}>${h(value)}</textarea></label>`;
   return `<label class="f"><span>${label}</span><input class="i" type="${type}" name="${name}" value="${h(value)}" ${extra}></label>`;
@@ -591,6 +638,7 @@ function lerForm(el) {
   $$('[name]', el).forEach(i => {
     if (i.type === 'checkbox') { if (i.dataset.multi) { (o[i.name] = o[i.name] || []); if (i.checked) o[i.name].push(i.value); } else o[i.name] = i.checked; }
     else if (i.type === 'radio') { if (i.checked) o[i.name] = i.value; }
+    else if (i.dataset.mk === 'dinheiro') o[i.name] = i.value === '' ? '' : num(i.value);
     else o[i.name] = i.value.trim();
   });
   return o;
@@ -1389,7 +1437,7 @@ function editorItens(cont, itens, { tipos, onChange, col, catalogo } = {}) {
             const sg = sug[inp.value];
             if (sg) {
               if (sg.catalogoId) itens[i].catalogoId = sg.catalogoId;
-              if (!itens[i].valor || sg.catalogoId) { itens[i].valor = sg.valor; $('[data-k=valor]', ln).value = sg.valor ? dec(sg.valor) : ''; }
+              if (!itens[i].valor || sg.catalogoId) { itens[i].valor = sg.valor; $('[data-k=valor]', ln).value = sg.valor ? brl(sg.valor) : ''; }
               if (tipos && sg.tipo) { itens[i].tipo = sg.tipo; $('[data-k=tipo]', ln).value = sg.tipo; }
             } else delete itens[i].catalogoId;
           }
